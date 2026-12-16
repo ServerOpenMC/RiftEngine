@@ -60,7 +60,7 @@ public class ItemsMappingWriter implements PackWriter {
             } else if (resources.size() > 1 && !item.getBehaviour().isItem()) {
                 // * Gestion des non items (ex block qui sont géré par le block mapping)
                 JsonObject def = new JsonObject();
-                String bedrockIdentifier = resources.getFirst().bedrockIdentifier();
+                String bedrockIdentifier = item.getKey();
                 def.addProperty("type", "definition");
                 def.addProperty("model", resources.getFirst().modelResourceId());
                 def.addProperty("bedrock_identifier", bedrockIdentifier);

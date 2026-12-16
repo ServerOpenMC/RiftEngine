@@ -16,6 +16,9 @@ import fr.openmc.riftengine.core.RiftRegistry;
 import fr.openmc.riftengine.core.converter.writers.PackWriter;
 import fr.openmc.riftengine.core.converter.writers.blocks.BlocksMappingWriter;
 import fr.openmc.riftengine.core.converter.writers.blocks.TerrainTextureJsonWriter;
+import fr.openmc.riftengine.core.converter.writers.blocks.model.BlockModelAnimationWriter;
+import fr.openmc.riftengine.core.converter.writers.blocks.model.BlockModelAttachableWriter;
+import fr.openmc.riftengine.core.converter.writers.blocks.model.BlockModelGeometryWriter;
 import fr.openmc.riftengine.core.converter.writers.glyph.chestgui.ChestGuiTextureWriter;
 import fr.openmc.riftengine.core.converter.writers.glyph.chestgui.ChestScreenWriter;
 import fr.openmc.riftengine.core.converter.writers.glyph.font.FontWriter;
@@ -118,6 +121,10 @@ public class ConverterManager {
             register("Textures des blocs",
                     new TerrainTextureJsonWriter(identity, items, itemResolver));
             register("Mappings des blocs", new BlocksMappingWriter(items, itemResolver));
+
+            register("Générations des géometries pour les blocks 3D", new BlockModelGeometryWriter(items));
+            register("Générations des attachable pour les blocks 3D", new BlockModelAttachableWriter(items));
+            register("Générations des animations pour les blocks 3D", new BlockModelAnimationWriter(items));
 
         } catch (Exception e) {
             throw new RuntimeException("Erreur lors d'initialisation du ConverterManager", e);
