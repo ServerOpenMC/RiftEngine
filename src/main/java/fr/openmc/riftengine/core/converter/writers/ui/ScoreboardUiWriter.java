@@ -6,7 +6,7 @@ import fr.openmc.riftengine.core.converter.writers.PackWriter;
 import java.io.IOException;
 import java.nio.file.Path;
 
-public class ScoreboardUiWriter implements PackWriter {
+public class ScoreboardUiWriter extends PackWriter {
     private static final String OUTPUT_FILE = "ui/scoreboards.json";
     private final boolean hideScoreboardNumberBedrock;
 

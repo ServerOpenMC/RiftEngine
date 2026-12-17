@@ -15,7 +15,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 
-public class CustomArmorAttachableWriter implements PackWriter {
+public class CustomArmorAttachableWriter extends PackWriter {
     private final List<ItemEntry> items;
     private final ItemResourceResolver resolver;
 

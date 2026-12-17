@@ -19,7 +19,7 @@ import java.util.Map;
  * Afin de detecter le tooltip sur un item dans JSON UI, il faut impérativement mettre un glyph dans l'item name
  * de l'item qui doit avoir un tooltip.
  */
-public class TooltipGlyphAssignatorWriter implements PackWriter {
+public class TooltipGlyphAssignatorWriter extends PackWriter {
     private final List<ItemEntry> items;
     private final TooltipResourceResolver resolver;
 

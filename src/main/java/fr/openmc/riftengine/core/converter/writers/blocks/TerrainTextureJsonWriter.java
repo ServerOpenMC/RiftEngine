@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * Ecrit le terrain_texture.json qui sert grosso modo a relier les textures aux items (une ref = une resource)
  */
-public class TerrainTextureJsonWriter implements PackWriter {
+public class TerrainTextureJsonWriter extends PackWriter {
     private final PackIdentity packIdentity;
     private final List<ItemEntry> items;
     private final ItemResourceResolver resolver;

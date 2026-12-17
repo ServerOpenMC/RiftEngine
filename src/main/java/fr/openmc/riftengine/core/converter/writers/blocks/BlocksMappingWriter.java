@@ -10,6 +10,7 @@ import fr.openmc.riftengine.core.RiftPlugin;
 import fr.openmc.riftengine.core.converter.writers.PackWriter;
 import fr.openmc.riftengine.core.resolvers.items.ItemResourceResolver;
 import fr.openmc.riftengine.core.resolvers.items.ResolvedItemResource;
+import fr.openmc.riftengine.core.utils.BlockGeometryUtils;
 import fr.openmc.riftengine.core.utils.PathUtils;
 
 import java.nio.file.Files;
@@ -18,7 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class BlocksMappingWriter implements PackWriter {
+public class BlocksMappingWriter extends PackWriter {
     private final List<ItemEntry> items;
     private final ItemResourceResolver resolver;
     private static final String OUTPUT_FILE = "custom_mappings/ia-blocks-injected.json";
@@ -47,7 +48,7 @@ public class BlocksMappingWriter implements PackWriter {
 
             JsonObject def = new JsonObject();
             def.addProperty("name", item.getKey());
-            def.addProperty("geometry", getGeometryBlockFromParent(parentModel));
+            def.addProperty("geometry", BlockGeometryUtils.getGeometryBlockFromParent(parentModel));
             def.add("material_instances", createMaterialInstance(resources));
 
             blockStatesByBlock.computeIfAbsent(state.javaBlock(), _ -> new JsonObject())
@@ -100,20 +101,9 @@ public class BlocksMappingWriter implements PackWriter {
     private JsonObject materialObj(String texture) {
         JsonObject m = new JsonObject();
         m.addProperty("texture", texture);
-        m.addProperty("render_method", "alpha_test");
-        m.addProperty("face_dimming", true);
-        m.addProperty("ambient_occlusion", true);
+        m.addProperty("render_method", "alpha_test_single_sided");
+        m.addProperty("face_dimming", false);
+        m.addProperty("ambient_occlusion", false);
         return m;
-    }
-
-    private String getGeometryBlockFromParent(String parentModel) {
-        String defaultGeometry = "minecraft:geometry.full_block";
-        if (parentModel == null) return defaultGeometry;
-        String parent = IdentifierUtils.normalizeId(parentModel);
-
-        if (!parent.startsWith("minecraft:")) return defaultGeometry;
-        if (parentModel.contains("block/cross"))
-            return "minecraft:geometry.cross";
-        return defaultGeometry;
     }
 }

@@ -18,7 +18,7 @@ import java.util.Set;
  * les bedrock_root/animations/ servent a positioner les items correctement.
  * Code fait main et les méthodes handAnimation et dérivés ont été faite via IA.
  */
-public class ItemModelAnimationWriter implements PackWriter {
+public class ItemModelAnimationWriter extends PackWriter {
     private static final String ROOT = JavaModelToGeometryConverter.ROOT_BONE;
     private static final double HEAD_SCALE = 0.625;
 

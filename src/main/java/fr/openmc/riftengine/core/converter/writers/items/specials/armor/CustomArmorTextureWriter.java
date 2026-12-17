@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 
-public class CustomArmorTextureWriter implements PackWriter {
+public class CustomArmorTextureWriter extends PackWriter {
     private final List<ItemEntry> items;
 
     public CustomArmorTextureWriter(List<ItemEntry> items) {

@@ -5,13 +5,14 @@ import fr.openmc.core.utils.JsonUtils;
 import fr.openmc.riftengine.api.scanner.items.ItemEntry;
 import fr.openmc.riftengine.api.scanner.items.entry.behaviours.block.BlocksBehaviour;
 import fr.openmc.riftengine.core.converter.writers.PackWriter;
+import fr.openmc.riftengine.core.utils.BlockGeometryUtils;
 
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-public class BlockModelAnimationWriter implements PackWriter {
+public class BlockModelAnimationWriter extends PackWriter {
     private static final String TEMPLATE_BLOCK_ANIMATION = """
     {
         "format_version": "1.8.0",
@@ -61,6 +62,33 @@ public class BlockModelAnimationWriter implements PackWriter {
         }
     }
     """;
+
+    private static final String TEMPLATE_CROSS_ANIMATION = """
+    {
+        "format_version": "1.8.0",
+        "animations": {
+            "<animation>.third_person": {
+                "loop": true,
+                "bones": {
+                    "bone": { "rotation": [0, -90, 25], "position": [0, 13, -3], "scale": 0.5 }
+                }
+            },
+            "<animation>.first_person": {
+                "loop": true,
+                "bones": {
+                    "bone": { "rotation": [125, -45, 90], "position": [0, 14, 2], "scale": 0.7 }
+                }
+            },
+            "<animation>.first_person_off": {
+                "loop": true,
+                "bones": {
+                    "bone": { "rotation": [0, 45, 0], "position": [-16, 17, 16], "scale": 0.7 }
+                }
+            }
+        }
+    }
+    """;
+
     private final List<ItemEntry> items;
 
     public BlockModelAnimationWriter(List<ItemEntry> items) {
@@ -82,8 +110,11 @@ public class BlockModelAnimationWriter implements PackWriter {
                     + "."
                     + item.getKey().replace('/', '.');
 
-            String json = TEMPLATE_BLOCK_ANIMATION
-                    .replace("<animation>", animationId);
+            String template = BlockGeometryUtils.isCross(item)
+                    ? TEMPLATE_CROSS_ANIMATION
+                    : TEMPLATE_BLOCK_ANIMATION;
+
+            String json = template.replace("<animation>", animationId);
 
             JsonObject root = JsonUtils.parseJson(json);
             if (root == null) continue;

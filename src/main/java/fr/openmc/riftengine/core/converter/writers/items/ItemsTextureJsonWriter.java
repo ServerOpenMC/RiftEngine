@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * Ecrit le item_texture.json qui sert grosso modo a relier les textures aux items (une ref = une resource)
  */
-public class ItemsTextureJsonWriter implements PackWriter {
+public class ItemsTextureJsonWriter extends PackWriter {
     private final List<ItemEntry> items;
     private final ItemResourceResolver resolver;
     private static final String OUTPUT_FILE = "textures/item_texture.json";
@@ -31,6 +31,13 @@ public class ItemsTextureJsonWriter implements PackWriter {
 
         for (ItemEntry itemEntry : items) {
             List<ResolvedItemResource> resolvedItemResources = resolver.resolve(javaRootPath, itemEntry);
+
+            if (itemEntry.getBehaviour().isBlock() || itemEntry.getModel().hasModel()) {
+                JsonObject itemData = new JsonObject();
+                itemData.addProperty("textures", "textures/rf_icon/" + resolver.resolveBedrockIdentifier(itemEntry) + "_icon");
+                textureData.add(resolver.resolveBedrockIdentifier(itemEntry) + "_icon", itemData);
+                continue;
+            }
 
             if (resolvedItemResources.isEmpty()) {
                 JsonObject itemData = new JsonObject();

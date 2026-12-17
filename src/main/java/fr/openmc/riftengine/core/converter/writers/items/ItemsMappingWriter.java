@@ -16,7 +16,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class ItemsMappingWriter implements PackWriter {
+public class ItemsMappingWriter extends PackWriter {
     private final List<ItemEntry> items;
     private final ItemResourceResolver resolver;
     private static final String OUTPUT_FILE = "custom_mappings/ia-items-injected.json";
@@ -37,6 +37,7 @@ public class ItemsMappingWriter implements PackWriter {
             List<ResolvedItemResource> resources = resolver.resolve(javaRootPath, item);
 
             String material = item.getMaterial().getKey().asString();
+            System.out.println("choose " + item.namespacedId() + " " + material);
 
             if (material.equals("minecraft:tripwire"))
                 material = "minecraft:tripwire_hook";
@@ -60,17 +61,14 @@ public class ItemsMappingWriter implements PackWriter {
             } else if (resources.size() > 1 && !item.getBehaviour().isItem()) {
                 // * Gestion des non items (ex block qui sont géré par le block mapping)
                 JsonObject def = new JsonObject();
-                String bedrockIdentifier = item.getKey();
+                String bedrockIdentifier = resolver.resolveBedrockIdentifier(item);
                 def.addProperty("type", "definition");
                 def.addProperty("model", resources.getFirst().modelResourceId());
                 def.addProperty("bedrock_identifier", bedrockIdentifier);
 
-                if (item.getBehaviour().isItem()) {
-                    JsonObject options = new JsonObject();
-                    options.addProperty("icon", bedrockIdentifier);
-                    def.add("bedrock_options", options);
-                }
-
+                JsonObject options = new JsonObject();
+                options.addProperty("icon", bedrockIdentifier + "_icon");
+                def.add("bedrock_options", options);
                 definitions.add(def);
             } else {
                 // * Gestion des items qui n'a pas de textures (donc dans notre cas model)
@@ -100,11 +98,14 @@ public class ItemsMappingWriter implements PackWriter {
         }
 
         String bedrockIdentifier = resolver.resolveBedrockIdentifier(item);
-        if (resource != null)
-            bedrockIdentifier = resource.bedrockIdentifier();
         def.addProperty("bedrock_identifier", bedrockIdentifier);
 
-        if (item.getBehaviour().isItem()) {
+        String iconBase = resolver.resolveBedrockIdentifier(item);
+        if (item.getBehaviour().isBlock() || item.getModel().hasModel()) {
+            JsonObject options = new JsonObject();
+            options.addProperty("icon", iconBase + "_icon");
+            def.add("bedrock_options", options);
+        } else if (item.getBehaviour().isItem()) {
             JsonObject options = new JsonObject();
             options.addProperty("icon", bedrockIdentifier);
             def.add("bedrock_options", options);

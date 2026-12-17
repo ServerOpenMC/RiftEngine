@@ -15,7 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-public class ItemModelTextureWriter implements PackWriter {
+public class ItemModelTextureWriter extends PackWriter {
     private final List<ItemEntry> items;
 
     public ItemModelTextureWriter(List<ItemEntry> items) {

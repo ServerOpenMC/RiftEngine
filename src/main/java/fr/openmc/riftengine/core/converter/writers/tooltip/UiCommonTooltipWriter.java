@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-public class UiCommonTooltipWriter implements PackWriter {
+public class UiCommonTooltipWriter extends PackWriter {
     private final List<ItemEntry> items;
     private final TooltipResourceResolver tooltipResolver;
     private final GuiMcMetaResolver guiMcMetaResolver;

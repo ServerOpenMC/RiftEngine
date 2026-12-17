@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 
-public class ItemsTextureWriter implements PackWriter {
+public class ItemsTextureWriter extends PackWriter {
     private final List<ItemEntry> items;
     private final ItemResourceResolver resolver;
 
@@ -26,6 +26,9 @@ public class ItemsTextureWriter implements PackWriter {
 
             for (ResolvedItemResource resource : resources) {
                 if (resource.isVanilla()) continue;
+
+                if (itemEntry.getBehaviour().isBlock()) continue;
+
                 Path outputFile = bedrockRootPath.resolve(IdentifierUtils.toBedrockTexturePath(resource.bedrockTexturePath()));
                 this.copyFile(resource.sourcePath(), outputFile);
             }

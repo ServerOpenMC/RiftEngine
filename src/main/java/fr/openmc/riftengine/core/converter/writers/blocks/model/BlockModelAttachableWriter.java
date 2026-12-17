@@ -11,7 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-public class BlockModelAttachableWriter implements PackWriter {
+public class BlockModelAttachableWriter extends PackWriter {
     private static final String TEMPLATE_ATTACHABLE = """
             {
                 "format_version": "1.21.50",

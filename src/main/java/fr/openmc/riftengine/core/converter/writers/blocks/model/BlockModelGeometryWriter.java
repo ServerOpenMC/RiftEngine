@@ -8,8 +8,13 @@ import fr.openmc.riftengine.api.scanner.items.entry.behaviours.block.BlocksBehav
 import fr.openmc.riftengine.api.utils.IdentifierUtils;
 import fr.openmc.riftengine.core.converter.writers.PackWriter;
 import fr.openmc.riftengine.core.converter.writers.items.specials.model.converter.ModelTextureAtlas;
+import fr.openmc.riftengine.core.resolvers.items.ItemResourceResolver;
+import fr.openmc.riftengine.core.resolvers.items.ResolvedItemResource;
+import fr.openmc.riftengine.core.utils.BlockGeometryUtils;
 import fr.openmc.riftengine.core.utils.ImageUtils;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -18,7 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public class BlockModelGeometryWriter implements PackWriter {
+public class BlockModelGeometryWriter extends PackWriter {
     private static final String TEMPLATE_BLOCK_GEOMETRY = """
             {
                 "format_version": "1.21.0",
@@ -72,10 +77,63 @@ public class BlockModelGeometryWriter implements PackWriter {
                 ]
             }
             """;
-    private final List<ItemEntry> items;
 
-    public BlockModelGeometryWriter(List<ItemEntry> items) {
+    private static final String TEMPLATE_CROSS_GEOMETRY = """
+            {
+                "format_version": "1.21.0",
+                "minecraft:geometry": [
+                    {
+                        "description": {
+                            "identifier": "<geometry>",
+                            "texture_width": <texture_width>,
+                            "texture_height": <texture_height>,
+                            "visible_bounds_width": 2,
+                            "visible_bounds_height": 2,
+                            "visible_bounds_offset": [0, 1, 0]
+                        },
+                        "bones": [
+                            { "name": "bone", "binding": "q.item_slot_to_bone_name(c.item_slot)", "pivot": [0, 8, 0] },
+                            { "name": "bone_x", "parent": "bone", "pivot": [0, 8, 0] },
+                            { "name": "bone_y", "parent": "bone_x", "pivot": [0, 8, 0] },
+                            {
+                                "name": "bone_z",
+                                "parent": "bone_y",
+                                "pivot": [0, 8, 0],
+                                "cubes": [
+                                    {
+                                        "origin": [-10.2, 0, 0],
+                                        "size": [20.4, 16, 0],
+                                        "pivot": [0, 8, 0],
+                                        "rotation": [0, 45, 0],
+                                        "uv": {
+                                            "north": {"uv": [0, 0], "uv_size": [<texture_width>, <texture_height>]},
+                                            "south": {"uv": [0, 0], "uv_size": [<texture_width>, <texture_height>]}
+                                        }
+                                    },
+                                    {
+                                        "origin": [-10.2, 0, 0],
+                                        "size": [20.4, 16, 0],
+                                        "pivot": [0, 8, 0],
+                                        "rotation": [0, -45, 0],
+                                        "uv": {
+                                            "north": {"uv": [0, 0], "uv_size": [<texture_width>, <texture_height>]},
+                                            "south": {"uv": [0, 0], "uv_size": [<texture_width>, <texture_height>]}
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+            """;
+
+    private final List<ItemEntry> items;
+    private final ItemResourceResolver resolver;
+
+    public BlockModelGeometryWriter(List<ItemEntry> items, ItemResourceResolver resolver) {
         this.items = items;
+        this.resolver = resolver;
     }
 
     @Override
@@ -88,7 +146,11 @@ public class BlockModelGeometryWriter implements PackWriter {
             String modelId = item.namespacedId();
             if (modelId == null || !modelCreated.add(modelId)) continue;
 
-            writeBlockGeometry(bedrockRootPath, javaRootPath, item);
+            if (BlockGeometryUtils.isCross(item)) {
+                writeCrossGeometry(bedrockRootPath, javaRootPath, item);
+            } else {
+                writeBlockGeometry(bedrockRootPath, javaRootPath, item);
+            }
         }
     }
 
@@ -136,21 +198,68 @@ public class BlockModelGeometryWriter implements PackWriter {
                 faceTextures
         );
 
-        Path geometryPath = bedrockRootPath
+        writeJsonFile(geometryPath(bedrockRootPath, item),
+                createBlockGeometry(geometryId, atlas, faceTextures));
+
+        Path texturePath = atlasTexturePath(bedrockRootPath, item);
+
+        Files.createDirectories(texturePath.getParent());
+        ImageUtils.writePng(atlas.getImage(), texturePath);
+    }
+
+    private void writeCrossGeometry(Path bedrockRootPath, Path javaRootPath, ItemEntry item) throws IOException {
+        ResolvedItemResource resource = resolver.resolve(javaRootPath, item).stream().findFirst().orElse(null);
+        if (resource == null) {
+            System.out.println("[CROSS] " + item.getKey() + " : aucune resource");
+            return;
+        }
+
+        Path sourceTexture = bedrockRootPath.resolve("textures/rf_icon/" + resolver.resolveBedrockIdentifier(item) + "_icon.png");
+        if (!Files.exists(sourceTexture)) {
+            System.out.println("[CROSS] " + item.getKey() + " : texture introuvable -> " + "textures/rf_icon/" + resolver.resolveBedrockIdentifier(item) + "_icon.png");
+            return;
+        }
+
+        BufferedImage image = ImageIO.read(sourceTexture.toFile());
+        if (image == null) {
+            System.out.println("[CROSS] " + item.getKey() + " : image illisible -> " + sourceTexture);
+            return;
+        }
+
+        String geometryId = "geometry." + item.getNamespace() + "."
+                + item.getKey().replace('/', '.');
+
+        String json = TEMPLATE_CROSS_GEOMETRY
+                .replace("<geometry>", geometryId)
+                .replace("<texture_width>", String.valueOf(image.getWidth()))
+                .replace("<texture_height>", String.valueOf(image.getHeight()));
+
+        JsonObject geometry = JsonUtils.parseJson(json);
+        if (geometry == null) {
+            System.out.println("geometry null");
+            return;
+        }
+
+        writeJsonFile(geometryPath(bedrockRootPath, item), geometry);
+
+        Path texturePath = atlasTexturePath(bedrockRootPath, item);
+        Files.createDirectories(texturePath.getParent());
+        ImageUtils.writePng(image, texturePath);
+    }
+
+    private Path geometryPath(Path bedrockRootPath, ItemEntry item) {
+        return bedrockRootPath
                 .resolve("models/entity/attachable")
                 .resolve(item.getNamespace())
                 .resolve(item.getKey() + ".geo.json");
+    }
 
-        writeJsonFile(geometryPath, geometry);
-
-        Path texturePath = bedrockRootPath
+    private Path atlasTexturePath(Path bedrockRootPath, ItemEntry item) {
+        return bedrockRootPath
                 .resolve("textures")
                 .resolve(item.getNamespace())
                 .resolve("atlas")
                 .resolve(item.getKey() + ".png");
-
-        Files.createDirectories(texturePath.getParent());
-        ImageUtils.writePng(atlas.getImage(), texturePath);
     }
 
     private JsonObject createBlockGeometry(

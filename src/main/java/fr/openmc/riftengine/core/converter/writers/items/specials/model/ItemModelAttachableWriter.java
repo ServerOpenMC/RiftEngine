@@ -11,7 +11,7 @@ import fr.openmc.riftengine.core.resolvers.items.ResolvedItemResource;
 import java.nio.file.Path;
 import java.util.List;
 
-public class ItemModelAttachableWriter implements PackWriter {
+public class ItemModelAttachableWriter extends PackWriter {
     private final List<ItemEntry> items;
     private final ItemResourceResolver resolver;
 

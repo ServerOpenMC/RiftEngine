@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * Ecrit le sounds_definitions.json qui sert grosso modo a relier les textures aux items (une ref = une resource)
  */
-public class SoundsDefinitionsJsonWriter implements PackWriter {
+public class SoundsDefinitionsJsonWriter extends PackWriter {
     private static final String OUTPUT_FILE = "sounds/sound_definitions.json";
 
     @Override

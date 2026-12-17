@@ -15,7 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-public class ItemModelGeometryWriter implements PackWriter {
+public class ItemModelGeometryWriter extends PackWriter {
     private final List<ItemEntry> items;
 
     public ItemModelGeometryWriter(List<ItemEntry> items) {

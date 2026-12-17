@@ -2,8 +2,6 @@ package fr.openmc.riftengine.core.converter;
 
 import com.comphenix.protocol.ProtocolLibrary;
 import dev.simplified.image.ImageData;
-import dev.simplified.image.ImageFactory;
-import dev.simplified.image.ImageFormat;
 import dev.simplified.image.pixel.Background;
 import fr.openmc.core.OMCRegistry;
 import fr.openmc.core.bootstrap.integration.OMCLogger;
@@ -38,6 +36,7 @@ import fr.openmc.riftengine.core.converter.writers.manifest.ManifestWriter;
 import fr.openmc.riftengine.core.converter.writers.manifest.PackIdentity;
 import fr.openmc.riftengine.core.converter.writers.sounds.SoundsDefinitionsJsonWriter;
 import fr.openmc.riftengine.core.converter.writers.sounds.SoundsFileWriter;
+import fr.openmc.riftengine.core.converter.writers.textures.Model2dTextureWriter;
 import fr.openmc.riftengine.core.converter.writers.tooltip.UiCommonTooltipWriter;
 import fr.openmc.riftengine.core.converter.writers.tooltip.glyph.TooltipGlyphApplicatorWriter;
 import fr.openmc.riftengine.core.converter.writers.tooltip.glyph.TooltipGlyphAssignatorWriter;
@@ -105,6 +104,8 @@ public class ConverterManager {
             register("Textures des armures", new CustomArmorTextureWriter(items));
             register("Génération des attachables pour les armures", new CustomArmorAttachableWriter(items, itemResolver));
 
+            register("Générations des textures 2d pour les modèles", new Model2dTextureWriter(items, itemResolver));
+
             register("Textures des items 3d", new ItemModelTextureWriter(items));
             register("Génération des fichiers de géometrie", new ItemModelGeometryWriter(items));
             register("Générations des attachables pour les items 3D", new ItemModelAttachableWriter(items, itemResolver));
@@ -122,7 +123,7 @@ public class ConverterManager {
                     new TerrainTextureJsonWriter(identity, items, itemResolver));
             register("Mappings des blocs", new BlocksMappingWriter(items, itemResolver));
 
-            register("Générations des géometries pour les blocks 3D", new BlockModelGeometryWriter(items));
+            register("Générations des géometries pour les blocks 3D", new BlockModelGeometryWriter(items, itemResolver));
             register("Générations des attachable pour les blocks 3D", new BlockModelAttachableWriter(items));
             register("Générations des animations pour les blocks 3D", new BlockModelAnimationWriter(items));
 
@@ -141,10 +142,27 @@ public class ConverterManager {
     public Path generateConvertedPack() throws Exception {
         Path javaPackPath = getJavaPackPath(RiftPlugin.getInstance());
 
-        this.assetRender = new AssetRender(javaPackPath.toFile());
+        Path outputDir = plugin.getOutputDir();
+
+        FilesUtils.deleteDirectory(outputDir.toFile());
+        Files.createDirectories(outputDir);
+
+        Path javaExtractDir = outputDir.resolve("java");
+        Path bedrockBuildDir = outputDir.resolve("bedrock");
+        Files.createDirectories(bedrockBuildDir);
+
+        ZipUtils.unzip(javaPackPath, javaExtractDir);
+
+        this.assetRender = new AssetRender(javaPackPath.toFile(), outputDir);
 
         AtlasOptions options = AtlasOptions.builder()
-                .filter(id -> !id.startsWith("minecraft:"))             // omit for every block and item in the game
+                .filter(id -> {
+                    if (id.startsWith("minecraft:"))
+                        return false;
+                    System.out.println(id);
+
+                    return true;
+                })
                 .tileSize(128)
                 .columns(100)
                 .background(Background.checkerboard())
@@ -153,25 +171,14 @@ public class ConverterManager {
 
         ImageData sheet = new AtlasRenderer(assetRender.getContext()).render(options).image();
 
-        Path outputDir = plugin.getOutputDir();
-
-        FilesUtils.deleteDirectory(outputDir.toFile());
-        Files.createDirectories(outputDir);
-
-        ImageFactory.toFile(sheet, ImageFormat.PNG, outputDir.resolve("aywenite_block.png").toFile());
-
-        Path javaExtractDir = outputDir.resolve("java");
-        Path bedrockBuildDir = outputDir.resolve("bedrock");
-        Files.createDirectories(bedrockBuildDir);
-
-        ZipUtils.unzip(javaPackPath, javaExtractDir);
-
         ProtocolLibrary.getProtocolManager().addPacketListener(
                 new ChestGuiTitleListener(javaExtractDir,
                         getItemsAdderContents(RiftPlugin.getInstance()).getParent(),
                         RiftPlugin.getInstance()));
 
         for (PackWriter writer : writers) {
+            writer.linkAssetRender(this.assetRender);
+
             writer.write(bedrockBuildDir, javaExtractDir);
         }
 
