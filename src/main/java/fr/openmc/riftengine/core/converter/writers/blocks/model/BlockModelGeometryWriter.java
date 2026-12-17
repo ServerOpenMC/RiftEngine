@@ -209,22 +209,13 @@ public class BlockModelGeometryWriter extends PackWriter {
 
     private void writeCrossGeometry(Path bedrockRootPath, Path javaRootPath, ItemEntry item) throws IOException {
         ResolvedItemResource resource = resolver.resolve(javaRootPath, item).stream().findFirst().orElse(null);
-        if (resource == null) {
-            System.out.println("[CROSS] " + item.getKey() + " : aucune resource");
-            return;
-        }
+        if (resource == null) return;
 
         Path sourceTexture = bedrockRootPath.resolve("textures/rf_icon/" + resolver.resolveBedrockIdentifier(item) + "_icon.png");
-        if (!Files.exists(sourceTexture)) {
-            System.out.println("[CROSS] " + item.getKey() + " : texture introuvable -> " + "textures/rf_icon/" + resolver.resolveBedrockIdentifier(item) + "_icon.png");
-            return;
-        }
+        if (!Files.exists(sourceTexture)) return;
 
         BufferedImage image = ImageIO.read(sourceTexture.toFile());
-        if (image == null) {
-            System.out.println("[CROSS] " + item.getKey() + " : image illisible -> " + sourceTexture);
-            return;
-        }
+        if (image == null) return;
 
         String geometryId = "geometry." + item.getNamespace() + "."
                 + item.getKey().replace('/', '.');
@@ -235,10 +226,7 @@ public class BlockModelGeometryWriter extends PackWriter {
                 .replace("<texture_height>", String.valueOf(image.getHeight()));
 
         JsonObject geometry = JsonUtils.parseJson(json);
-        if (geometry == null) {
-            System.out.println("geometry null");
-            return;
-        }
+        if (geometry == null) return;
 
         writeJsonFile(geometryPath(bedrockRootPath, item), geometry);
 

@@ -5,8 +5,8 @@ import dev.simplified.image.ImageData;
 import dev.simplified.image.pixel.Background;
 import fr.openmc.core.OMCRegistry;
 import fr.openmc.core.bootstrap.integration.OMCLogger;
-import fr.openmc.core.utils.FilesUtils;
 import fr.openmc.core.utils.ZipUtils;
+import fr.openmc.core.utils.file.FilesUtils;
 import fr.openmc.riftengine.api.scanner.items.ItemEntry;
 import fr.openmc.riftengine.core.RiftConfig;
 import fr.openmc.riftengine.core.RiftPlugin;
@@ -17,6 +17,7 @@ import fr.openmc.riftengine.core.converter.writers.blocks.TerrainTextureJsonWrit
 import fr.openmc.riftengine.core.converter.writers.blocks.model.BlockModelAnimationWriter;
 import fr.openmc.riftengine.core.converter.writers.blocks.model.BlockModelAttachableWriter;
 import fr.openmc.riftengine.core.converter.writers.blocks.model.BlockModelGeometryWriter;
+import fr.openmc.riftengine.core.converter.writers.blocks.model.TerrainTextureWriter;
 import fr.openmc.riftengine.core.converter.writers.glyph.chestgui.ChestGuiTextureWriter;
 import fr.openmc.riftengine.core.converter.writers.glyph.chestgui.ChestScreenWriter;
 import fr.openmc.riftengine.core.converter.writers.glyph.font.FontWriter;
@@ -98,7 +99,7 @@ public class ConverterManager {
             register("Génération du JSON UI pour les Chest GUI", new ChestScreenWriter());
 
             register("Textures des items", new ItemsTextureJsonWriter(items, itemResolver));
-            register("Fichiers de textures", new ItemsTextureWriter(items, itemResolver));
+            register("Fichiers de textures des items", new ItemsTextureWriter(items, itemResolver));
             register("Mappings des items", new ItemsMappingWriter(items, itemResolver));
 
             register("Textures des armures", new CustomArmorTextureWriter(items));
@@ -119,7 +120,8 @@ public class ConverterManager {
             register("Génération du JSON UI pour les tooltips",
                     new UiCommonTooltipWriter(items, tooltipResolver, guiResolver, animResolver));
 
-            register("Textures des blocs",
+            register("Textures des blocs", new TerrainTextureWriter(items, itemResolver));
+            register("Fichiers de textures des blocs",
                     new TerrainTextureJsonWriter(identity, items, itemResolver));
             register("Mappings des blocs", new BlocksMappingWriter(items, itemResolver));
 

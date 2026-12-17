@@ -18,6 +18,7 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -55,8 +56,12 @@ public class AssetRender {
                 .progressLogging(false)
                 .build();
 
-        ImageData imageData = new AtlasRenderer(context).render(options).image();
+        ImageData imageData = new AtlasRenderer(context)
+                .render(options)
+                .image();
+
         File atlasFile = outputDir.resolve("atlas_2d_icons.png").toFile();
+        Files.deleteIfExists(atlasFile.toPath());
         ImageFactory.toFile(imageData, ImageFormat.PNG, atlasFile);
         this.atlas = ImageIO.read(atlasFile);
     }
