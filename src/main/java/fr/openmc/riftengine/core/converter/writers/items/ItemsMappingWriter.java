@@ -92,26 +92,31 @@ public class ItemsMappingWriter extends PackWriter {
         if (item.getCustomModelData() != null) {
             def.addProperty("type", "legacy");
             def.addProperty("custom_model_data", item.getCustomModelData());
-        } else if (resource != null) {
+        } else if (resource != null && item.getModel().getVanillaBedrockIdentifier() == null) {
             def.addProperty("type", "definition");
             def.addProperty("model", resource.modelResourceId());
         }
 
-        String bedrockIdentifier = resolver.resolveBedrockIdentifier(item);
+        String bedrockIdentifier = getBedrockIdentifier(item, resolver);
         def.addProperty("bedrock_identifier", bedrockIdentifier);
 
-        String iconBase = resolver.resolveBedrockIdentifier(item);
-        if (item.getBehaviour().isBlock() || item.getModel().hasModel()) {
+        String vanillaBlock = item.getModel().getVanillaBedrockIdentifier();
+        if (vanillaBlock == null && (item.getBehaviour().isBlock() || item.getModel().hasModel())) {
             JsonObject options = new JsonObject();
-            options.addProperty("icon", iconBase + "_icon");
+            options.addProperty("icon", resolver.resolveBedrockIdentifier(item) + "_icon");
             def.add("bedrock_options", options);
-        } else if (item.getBehaviour().isItem()) {
+        } else if (vanillaBlock == null && item.getBehaviour().isItem()) {
             JsonObject options = new JsonObject();
             options.addProperty("icon", bedrockIdentifier);
             def.add("bedrock_options", options);
         }
 
         return def;
+    }
+
+    private String getBedrockIdentifier(ItemEntry item, ItemResourceResolver resolver) {
+        String vanillaBlock = item.getModel().getVanillaBedrockIdentifier();
+        return vanillaBlock == null ? resolver.resolveBedrockIdentifier(item) : vanillaBlock;
     }
 
     private JsonArray handleMultipleTexture(ItemEntry item, List<ResolvedItemResource> resources) {

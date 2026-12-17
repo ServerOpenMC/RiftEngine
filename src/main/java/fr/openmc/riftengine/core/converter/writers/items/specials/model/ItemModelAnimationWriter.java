@@ -41,6 +41,8 @@ public class ItemModelAnimationWriter extends PackWriter {
             ItemModel model = item.getModel();
             String modelName = model.modelId();
 
+            if (modelName.startsWith("minecraft:")) continue;
+
             if (!modelCreated.add(modelName)) continue;
 
             JsonObject rootModelJson = JsonUtils.loadJson(IdentifierUtils.resolveModelId(javaRootPath, modelName));

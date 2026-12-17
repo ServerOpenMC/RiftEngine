@@ -23,6 +23,8 @@ public class Model2dTextureWriter extends PackWriter {
     @Override
     public void write(Path bedrockRootPath, Path javaRootPath) throws IOException {
         for (ItemEntry itemEntry : items) {
+            if (itemEntry.getModel().hasModel()
+                    && itemEntry.getModel().modelId().startsWith("minecraft:")) continue;
             if (!itemEntry.getBehaviour().isBlock() && !itemEntry.getModel().hasModel()) continue;
 
             String model = assetRender.getModel(itemEntry);

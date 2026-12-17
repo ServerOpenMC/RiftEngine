@@ -85,6 +85,7 @@ public class ItemModelAttachableWriter extends PackWriter {
             if (bedrockIdentifier == null) continue;
 
             ItemModel model = item.getModel();
+            if (model.modelId().startsWith("minecraft:")) continue;
 
             List<String> textures = model.texturesPath(javaRootPath);
 

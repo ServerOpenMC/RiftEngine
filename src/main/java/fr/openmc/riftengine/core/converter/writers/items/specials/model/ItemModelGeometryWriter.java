@@ -32,6 +32,8 @@ public class ItemModelGeometryWriter extends PackWriter {
             ItemModel model = item.getModel();
             String modelName = model.modelId();
 
+            if (modelName.startsWith("minecraft:")) continue;
+
             if (modelCreated.contains(modelName)) continue;
             modelCreated.add(modelName);
 

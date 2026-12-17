@@ -32,7 +32,7 @@ public class ItemsTextureJsonWriter extends PackWriter {
         for (ItemEntry itemEntry : items) {
             List<ResolvedItemResource> resolvedItemResources = resolver.resolve(javaRootPath, itemEntry);
 
-            if (itemEntry.getBehaviour().isBlock() || itemEntry.getModel().hasModel()) {
+            if (itemEntry.getBehaviour().isBlock() || (itemEntry.getModel().hasModel() && !itemEntry.getModel().isVanillaModel())) {
                 JsonObject itemData = new JsonObject();
                 itemData.addProperty("textures", "textures/rf_icon/" + resolver.resolveBedrockIdentifier(itemEntry) + "_icon");
                 textureData.add(resolver.resolveBedrockIdentifier(itemEntry) + "_icon", itemData);
@@ -41,7 +41,10 @@ public class ItemsTextureJsonWriter extends PackWriter {
 
             if (resolvedItemResources.isEmpty()) {
                 JsonObject itemData = new JsonObject();
-                itemData.addProperty("textures", "textures/misc/missing_texture");
+                String texture = itemEntry.getBehaviour().isArmor()
+                        ? "textures/items/" + itemEntry.getMaterial().name().toLowerCase()
+                        : "textures/misc/missing_texture";
+                itemData.addProperty("textures", texture);
                 textureData.add(resolver.resolveBedrockIdentifier(itemEntry), itemData);
                 continue;
             }
