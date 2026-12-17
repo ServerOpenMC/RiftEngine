@@ -100,10 +100,16 @@ public final class ModelTextureAtlas {
         for (int i = 0; i < 10 && element != null && element.isJsonPrimitive(); i++) {
             String value = element.getAsString();
             if (!value.startsWith("#"))
-                return IdentifierUtils.normalizeId(value.startsWith("_") ? value.substring(1) : value, defaultNamespace);
+                return IdentifierUtils.normalizeId(stripItemsAdderPrefix(value), defaultNamespace);
             element = textures.get(value.substring(1));
         }
         return null;
+    }
+
+    private static String stripItemsAdderPrefix(String value) {
+        if (value.startsWith("_b_")) return value.substring(3);
+        if (value.startsWith("_")) return value.substring(1);
+        return value;
     }
 
     private static BufferedImage loadFirstFrame(Path javaRootPath, String textureId) throws IOException {

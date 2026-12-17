@@ -45,6 +45,7 @@ import fr.openmc.riftengine.core.converter.writers.tooltip.textures.TooltipTextu
 import fr.openmc.riftengine.core.converter.writers.translations.TranslationInjector;
 import fr.openmc.riftengine.core.converter.writers.ui.ScoreboardUiWriter;
 import fr.openmc.riftengine.core.listeners.ChestGuiTitleListener;
+import fr.openmc.riftengine.core.resolvers.block.BlockGeometryResolver;
 import fr.openmc.riftengine.core.resolvers.items.ItemResourceResolver;
 import fr.openmc.riftengine.core.resolvers.mcmeta.animation.AnimationMcMetaResolver;
 import fr.openmc.riftengine.core.resolvers.mcmeta.gui.GuiMcMetaResolver;
@@ -77,6 +78,7 @@ public class ConverterManager {
             List<ItemEntry> items = OMCRegistry.SCANNERS.ITEMS.scan(itemsAdderContents);
 
             ItemResourceResolver itemResolver = RiftRegistry.RESOLVERS.ITEM_RESOURCE_RESOLVER;
+            BlockGeometryResolver blockGeometryResolver = RiftRegistry.RESOLVERS.BLOCK_GEOMETRY_RESOLVER;
             TooltipResourceResolver tooltipResolver = RiftRegistry.RESOLVERS.TOOLTIP_RESOURCE_RESOLVER;
             GuiMcMetaResolver guiResolver = RiftRegistry.RESOLVERS.GUI_MCMETA_RESOLVER;
             AnimationMcMetaResolver animResolver = RiftRegistry.RESOLVERS.ANIMATION_MCMETA_RESOLVER;
@@ -123,7 +125,7 @@ public class ConverterManager {
             register("Textures des blocs", new TerrainTextureWriter(items, itemResolver));
             register("Fichiers de textures des blocs",
                     new TerrainTextureJsonWriter(identity, items, itemResolver));
-            register("Mappings des blocs", new BlocksMappingWriter(items, itemResolver));
+            register("Mappings des blocs", new BlocksMappingWriter(items, itemResolver, blockGeometryResolver));
 
             register("Générations des géometries pour les blocks 3D", new BlockModelGeometryWriter(items, itemResolver));
             register("Générations des attachable pour les blocks 3D", new BlockModelAttachableWriter(items));

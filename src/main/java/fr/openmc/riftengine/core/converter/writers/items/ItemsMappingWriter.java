@@ -49,7 +49,7 @@ public class ItemsMappingWriter extends PackWriter {
 
             if (resources.size() == 1) {
                 // * Gestion des items a une texture
-                definitions.add(handleUniqueTexture(item, resolver, resources.getFirst()));
+                addUniqueTextureDefinition(definitions, item, resolver, resources.getFirst());
             } else if (resources.size() > 1 && item.getBehaviour().isItem()) {
                 // * Gestion des items a plusieurs textures
                 JsonObject def = new JsonObject();
@@ -72,7 +72,7 @@ public class ItemsMappingWriter extends PackWriter {
                 definitions.add(def);
             } else {
                 // * Gestion des items qui n'a pas de textures (donc dans notre cas model)
-                definitions.add(handleUniqueTexture(item, resolver, null));
+                addUniqueTextureDefinition(definitions, item, resolver, null);
             }
         }
 
@@ -89,12 +89,17 @@ public class ItemsMappingWriter extends PackWriter {
 
     private JsonObject handleUniqueTexture(ItemEntry item, ItemResourceResolver resolver, ResolvedItemResource resource) {
         JsonObject def = new JsonObject();
+        if (item.getKey().contains("vegetation"))
+            System.out.println(item.namespacedId() + " - " + item.getCustomModelData());
         if (item.getCustomModelData() != null) {
             def.addProperty("type", "legacy");
             def.addProperty("custom_model_data", item.getCustomModelData());
         } else if (resource != null && item.getModel().getVanillaBedrockIdentifier() == null) {
             def.addProperty("type", "definition");
             def.addProperty("model", resource.modelResourceId());
+        } else if (resource == null && item.getBehaviour().isBlock()) {
+            def.addProperty("type", "definition");
+            def.addProperty("model", item.getNamespace() + ":ia_auto/" + item.getKey());
         }
 
         String bedrockIdentifier = getBedrockIdentifier(item, resolver);
@@ -112,6 +117,12 @@ public class ItemsMappingWriter extends PackWriter {
         }
 
         return def;
+    }
+
+    private void addUniqueTextureDefinition(JsonArray definitions, ItemEntry item,
+                                            ItemResourceResolver resolver, ResolvedItemResource resource) {
+        JsonObject definition = handleUniqueTexture(item, resolver, resource);
+        if (definition.has("type")) definitions.add(definition);
     }
 
     private String getBedrockIdentifier(ItemEntry item, ItemResourceResolver resolver) {

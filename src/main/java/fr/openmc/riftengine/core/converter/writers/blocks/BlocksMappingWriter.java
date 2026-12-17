@@ -8,6 +8,8 @@ import fr.openmc.riftengine.api.scanner.items.entry.behaviours.block.BlocksBehav
 import fr.openmc.riftengine.api.utils.IdentifierUtils;
 import fr.openmc.riftengine.core.RiftPlugin;
 import fr.openmc.riftengine.core.converter.writers.PackWriter;
+import fr.openmc.riftengine.core.resolvers.block.BlockGeometryResolver;
+import fr.openmc.riftengine.core.resolvers.block.ResolvedBlockGeometry;
 import fr.openmc.riftengine.core.resolvers.items.ItemResourceResolver;
 import fr.openmc.riftengine.core.resolvers.items.ResolvedItemResource;
 import fr.openmc.riftengine.core.utils.BlockGeometryUtils;
@@ -22,11 +24,14 @@ import java.util.Map;
 public class BlocksMappingWriter extends PackWriter {
     private final List<ItemEntry> items;
     private final ItemResourceResolver resolver;
+    private final BlockGeometryResolver geometryResolver;
+
     private static final String OUTPUT_FILE = "custom_mappings/ia-blocks-injected.json";
 
-    public BlocksMappingWriter(List<ItemEntry> items, ItemResourceResolver resolver) {
+    public BlocksMappingWriter(List<ItemEntry> items, ItemResourceResolver resolver, BlockGeometryResolver geometryResolver) {
         this.items = items;
         this.resolver = resolver;
+        this.geometryResolver = geometryResolver;
     }
 
     @Override
@@ -48,8 +53,22 @@ public class BlocksMappingWriter extends PackWriter {
 
             JsonObject def = new JsonObject();
             def.addProperty("name", item.getKey());
-            def.addProperty("geometry", BlockGeometryUtils.getGeometryBlockFromParent(parentModel));
-            def.add("material_instances", createMaterialInstance(resources));
+
+            ResolvedBlockGeometry geometry = geometryResolver.resolve(javaRootPath, item);
+
+            if (geometry != null) {
+                writeGeometry(bedrockRootPath, geometry);
+                def.addProperty("geometry", geometry.geometryId());
+
+                JsonObject materialInstance = new JsonObject();
+                materialInstance.add("*", materialObj(item.getKey(), "alpha_test"));
+                def.add("material_instances", materialInstance);
+            } else {
+                def.addProperty("geometry",
+                        BlockGeometryUtils.getGeometryBlockFromParent(parentModel)
+                );
+                def.add("material_instances", createMaterialInstance(item, resources));
+            }
 
             blockStatesByBlock.computeIfAbsent(state.javaBlock(), _ -> new JsonObject())
                     .add(state.state(), def);
@@ -74,8 +93,20 @@ public class BlocksMappingWriter extends PackWriter {
         this.writeJsonFile(RiftPlugin.getInstance().getOutputDir().resolve(OUTPUT_FILE), root);
     }
 
-    private JsonObject createMaterialInstance(List<ResolvedItemResource> faceResources) {
+    private void writeGeometry(Path bedrockRootPath, ResolvedBlockGeometry geometry) throws Exception {
+        Path outputPath = bedrockRootPath.resolve(geometry.geometryPath());
+
+        Files.createDirectories(outputPath.getParent());
+        this.writeJsonFile(outputPath, geometry.geometryJson());
+    }
+
+    private JsonObject createMaterialInstance(ItemEntry item, List<ResolvedItemResource> faceResources) {
         JsonObject materialInstance = new JsonObject();
+
+        if (faceResources.isEmpty()) {
+            materialInstance.add("*", materialObj(item.getKey()));
+            return materialInstance;
+        }
 
         ResolvedItemResource fallback = faceResources.stream()
                 .filter(resourceFace -> !resourceFace.state().equals("all"))
@@ -99,9 +130,13 @@ public class BlocksMappingWriter extends PackWriter {
     }
 
     private JsonObject materialObj(String texture) {
+        return materialObj(texture, "alpha_test_single_sided");
+    }
+
+    private JsonObject materialObj(String texture, String renderMethod) {
         JsonObject m = new JsonObject();
         m.addProperty("texture", texture);
-        m.addProperty("render_method", "alpha_test_single_sided");
+        m.addProperty("render_method", renderMethod);
         m.addProperty("face_dimming", false);
         m.addProperty("ambient_occlusion", false);
         return m;
