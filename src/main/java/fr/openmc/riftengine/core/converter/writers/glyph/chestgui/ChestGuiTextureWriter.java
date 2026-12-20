@@ -7,7 +7,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Path;
 
-public class ChestGuiTextureWriter implements PackWriter {
+public class ChestGuiTextureWriter extends PackWriter {
     @Override
     public void write(Path bedrockRootPath, Path javaRootPath) throws IOException {
         for (ResolvedChestGui chestGui : ChestScreenWriter.chestGuis) {

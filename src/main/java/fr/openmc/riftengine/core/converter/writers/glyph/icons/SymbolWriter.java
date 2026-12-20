@@ -21,7 +21,7 @@ import java.util.Map;
 /**
  * Writer qui prends en charge l'assignation des characteres des glyphs, et qui donne les mappings a items adder
  */
-public class SymbolWriter implements PackWriter {
+public class SymbolWriter extends PackWriter {
 
     @Override
     public void write(Path bedrockRootPath, Path javaRootPath) throws IOException {

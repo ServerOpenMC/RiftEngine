@@ -17,6 +17,6 @@ public record ResolvedItemResource(ItemEntry item,
     }
 
     public boolean isVanilla() {
-        return resourceId.startsWith("minecraft:");
+        return resourceId != null && resourceId.startsWith("minecraft:");
     }
 }

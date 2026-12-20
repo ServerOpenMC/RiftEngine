@@ -22,7 +22,7 @@ import java.util.List;
  * aucun support de font sur bedrock, donc on passe par les glyphs.
  * et faut pas oublier de le modifier sur le coté du client
  */
-public class FontWriter implements PackWriter {
+public class FontWriter extends PackWriter {
     @Override
     public void write(Path bedrockRootPath, Path javaRootPath) throws IOException {
         List<Path> fonts = ScanUtils.scanAllPath(javaRootPath, "font");

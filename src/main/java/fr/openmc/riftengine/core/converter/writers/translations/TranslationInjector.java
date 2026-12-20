@@ -19,7 +19,7 @@ import java.util.Map;
 /**
  * Pas réelement un pack writer, on mets juste les .json des langs dans plugins/Geyser-Spigot/locales/overrides.
  */
-public class TranslationInjector implements PackWriter {
+public class TranslationInjector extends PackWriter {
 
     @Override
     public void write(Path bedrockRootPath, Path javaRootPath) throws IOException {

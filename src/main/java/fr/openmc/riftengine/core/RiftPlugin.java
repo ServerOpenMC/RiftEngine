@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
+// todo: utiliser le systeme qui demande un restart à chaque démarrage de RiftEngine? faire un ConverterManager qui rebuild en route pour régenerer le pack items adder
 // todo: clean les writer et tt qui néccesite du Yml a adapter au max avec nos YmlUtils dans le plugin OpenMC
 public class RiftPlugin extends JavaPlugin implements EventRegistrar {
     @Getter
@@ -86,10 +87,15 @@ public class RiftPlugin extends JavaPlugin implements EventRegistrar {
         RiftLog.RIFT_DISABLE.send();
     }
 
+    public Path getOutputDir() {
+        return this.getDataFolder().toPath().resolve("output");
+    }
+
     public void updateBedrockResourcePack() {
         try {
             Path generatedBedrockPack = converterManager.generateConvertedPack();
-            resourcePack = ResourcePack.builder(PackCodec.path(generatedBedrockPack)).build();
+            resourcePack = ResourcePack.builder(PackCodec.path(generatedBedrockPack))
+                    .build();
         } catch (Exception e) {
             throw new RuntimeException("Erreur lors de la génération du resourcepack bedrock", e);
         }

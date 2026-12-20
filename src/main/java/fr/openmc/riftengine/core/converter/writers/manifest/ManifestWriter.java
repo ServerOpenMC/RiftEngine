@@ -5,7 +5,7 @@ import fr.openmc.riftengine.core.converter.writers.PackWriter;
 import java.io.IOException;
 import java.nio.file.Path;
 
-public class ManifestWriter implements PackWriter {
+public class ManifestWriter extends PackWriter {
     private static final String OUTPUT_FILE = "manifest.json";
     private final PackIdentity identity;
 

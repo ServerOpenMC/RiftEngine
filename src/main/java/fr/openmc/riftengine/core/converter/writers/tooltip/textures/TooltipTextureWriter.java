@@ -15,7 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class TooltipTextureWriter implements PackWriter {
+public class TooltipTextureWriter extends PackWriter {
     private final List<ItemEntry> items;
     private final GuiMcMetaResolver guiResolver;
     private final TooltipResourceResolver resolver;
@@ -70,7 +70,7 @@ public class TooltipTextureWriter implements PackWriter {
         FrameTextureConverter.convert(
                 resolvedGuiMcMeta,
                 imagePath,
-                bedrockRootPath.resolve( IdentifierUtils.toBedrockTexturePath(reducedImagePath.toString()))
+                bedrockRootPath.resolve(IdentifierUtils.toBedrockTexturePath(reducedImagePath.toString()))
         );
     }
 }

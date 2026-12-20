@@ -1,10 +1,12 @@
 package fr.openmc.riftengine.core.converter;
 
 import com.comphenix.protocol.ProtocolLibrary;
+import dev.simplified.image.ImageData;
+import dev.simplified.image.pixel.Background;
 import fr.openmc.core.OMCRegistry;
 import fr.openmc.core.bootstrap.integration.OMCLogger;
-import fr.openmc.core.utils.FilesUtils;
 import fr.openmc.core.utils.ZipUtils;
+import fr.openmc.core.utils.file.FilesUtils;
 import fr.openmc.riftengine.api.scanner.items.ItemEntry;
 import fr.openmc.riftengine.core.RiftConfig;
 import fr.openmc.riftengine.core.RiftPlugin;
@@ -12,6 +14,10 @@ import fr.openmc.riftengine.core.RiftRegistry;
 import fr.openmc.riftengine.core.converter.writers.PackWriter;
 import fr.openmc.riftengine.core.converter.writers.blocks.BlocksMappingWriter;
 import fr.openmc.riftengine.core.converter.writers.blocks.TerrainTextureJsonWriter;
+import fr.openmc.riftengine.core.converter.writers.blocks.model.BlockModelAnimationWriter;
+import fr.openmc.riftengine.core.converter.writers.blocks.model.BlockModelAttachableWriter;
+import fr.openmc.riftengine.core.converter.writers.blocks.model.BlockModelGeometryWriter;
+import fr.openmc.riftengine.core.converter.writers.blocks.model.TerrainTextureWriter;
 import fr.openmc.riftengine.core.converter.writers.glyph.chestgui.ChestGuiTextureWriter;
 import fr.openmc.riftengine.core.converter.writers.glyph.chestgui.ChestScreenWriter;
 import fr.openmc.riftengine.core.converter.writers.glyph.font.FontWriter;
@@ -20,11 +26,18 @@ import fr.openmc.riftengine.core.converter.writers.glyph.icons.SymbolWriter;
 import fr.openmc.riftengine.core.converter.writers.items.ItemsMappingWriter;
 import fr.openmc.riftengine.core.converter.writers.items.ItemsTextureJsonWriter;
 import fr.openmc.riftengine.core.converter.writers.items.ItemsTextureWriter;
+import fr.openmc.riftengine.core.converter.writers.items.specials.armor.CustomArmorAttachableWriter;
+import fr.openmc.riftengine.core.converter.writers.items.specials.armor.CustomArmorTextureWriter;
+import fr.openmc.riftengine.core.converter.writers.items.specials.model.ItemModelAnimationWriter;
+import fr.openmc.riftengine.core.converter.writers.items.specials.model.ItemModelAttachableWriter;
+import fr.openmc.riftengine.core.converter.writers.items.specials.model.ItemModelGeometryWriter;
+import fr.openmc.riftengine.core.converter.writers.items.specials.model.ItemModelTextureWriter;
 import fr.openmc.riftengine.core.converter.writers.manifest.IconWriter;
 import fr.openmc.riftengine.core.converter.writers.manifest.ManifestWriter;
 import fr.openmc.riftengine.core.converter.writers.manifest.PackIdentity;
 import fr.openmc.riftengine.core.converter.writers.sounds.SoundsDefinitionsJsonWriter;
 import fr.openmc.riftengine.core.converter.writers.sounds.SoundsFileWriter;
+import fr.openmc.riftengine.core.converter.writers.textures.Model2dTextureWriter;
 import fr.openmc.riftengine.core.converter.writers.tooltip.UiCommonTooltipWriter;
 import fr.openmc.riftengine.core.converter.writers.tooltip.glyph.TooltipGlyphApplicatorWriter;
 import fr.openmc.riftengine.core.converter.writers.tooltip.glyph.TooltipGlyphAssignatorWriter;
@@ -32,10 +45,14 @@ import fr.openmc.riftengine.core.converter.writers.tooltip.textures.TooltipTextu
 import fr.openmc.riftengine.core.converter.writers.translations.TranslationInjector;
 import fr.openmc.riftengine.core.converter.writers.ui.ScoreboardUiWriter;
 import fr.openmc.riftengine.core.listeners.ChestGuiTitleListener;
+import fr.openmc.riftengine.core.resolvers.block.BlockGeometryResolver;
 import fr.openmc.riftengine.core.resolvers.items.ItemResourceResolver;
 import fr.openmc.riftengine.core.resolvers.mcmeta.animation.AnimationMcMetaResolver;
 import fr.openmc.riftengine.core.resolvers.mcmeta.gui.GuiMcMetaResolver;
 import fr.openmc.riftengine.core.resolvers.tooltip.TooltipResourceResolver;
+import fr.openmc.riftengine.core.utils.AssetRender;
+import lib.minecraft.renderer.AtlasRenderer;
+import lib.minecraft.renderer.call.request.AtlasOptions;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -47,6 +64,7 @@ import java.util.List;
 public class ConverterManager {
 
     private final RiftPlugin plugin;
+    private AssetRender assetRender;
 
     private final List<PackWriter> writers = new ArrayList<>();
 
@@ -60,6 +78,7 @@ public class ConverterManager {
             List<ItemEntry> items = OMCRegistry.SCANNERS.ITEMS.scan(itemsAdderContents);
 
             ItemResourceResolver itemResolver = RiftRegistry.RESOLVERS.ITEM_RESOURCE_RESOLVER;
+            BlockGeometryResolver blockGeometryResolver = RiftRegistry.RESOLVERS.BLOCK_GEOMETRY_RESOLVER;
             TooltipResourceResolver tooltipResolver = RiftRegistry.RESOLVERS.TOOLTIP_RESOURCE_RESOLVER;
             GuiMcMetaResolver guiResolver = RiftRegistry.RESOLVERS.GUI_MCMETA_RESOLVER;
             AnimationMcMetaResolver animResolver = RiftRegistry.RESOLVERS.ANIMATION_MCMETA_RESOLVER;
@@ -82,8 +101,18 @@ public class ConverterManager {
             register("Génération du JSON UI pour les Chest GUI", new ChestScreenWriter());
 
             register("Textures des items", new ItemsTextureJsonWriter(items, itemResolver));
-            register("Fichiers de textures", new ItemsTextureWriter(items, itemResolver));
+            register("Fichiers de textures des items", new ItemsTextureWriter(items, itemResolver));
             register("Mappings des items", new ItemsMappingWriter(items, itemResolver));
+
+            register("Textures des armures", new CustomArmorTextureWriter(items));
+            register("Génération des attachables pour les armures", new CustomArmorAttachableWriter(items, itemResolver));
+
+            register("Générations des textures 2d pour les modèles", new Model2dTextureWriter(items, itemResolver));
+
+            register("Textures des items 3d", new ItemModelTextureWriter(items));
+            register("Génération des fichiers de géometrie", new ItemModelGeometryWriter(items));
+            register("Générations des attachables pour les items 3D", new ItemModelAttachableWriter(items, itemResolver));
+            register("Générations des animations pour les items 3D", new ItemModelAnimationWriter(items));
 
             register("Textures des tooltips", new TooltipTextureWriter(items, guiResolver, tooltipResolver));
             register("Assignations des glyphs pour les tooltips",
@@ -93,9 +122,14 @@ public class ConverterManager {
             register("Génération du JSON UI pour les tooltips",
                     new UiCommonTooltipWriter(items, tooltipResolver, guiResolver, animResolver));
 
-            register("Textures des blocs",
+            register("Textures des blocs", new TerrainTextureWriter(items, itemResolver));
+            register("Fichiers de textures des blocs",
                     new TerrainTextureJsonWriter(identity, items, itemResolver));
-            register("Mappings des blocs", new BlocksMappingWriter(items, itemResolver));
+            register("Mappings des blocs", new BlocksMappingWriter(items, itemResolver, blockGeometryResolver));
+
+            register("Générations des géometries pour les blocks 3D", new BlockModelGeometryWriter(items, itemResolver));
+            register("Générations des attachable pour les blocks 3D", new BlockModelAttachableWriter(items));
+            register("Générations des animations pour les blocks 3D", new BlockModelAnimationWriter(items));
 
         } catch (Exception e) {
             throw new RuntimeException("Erreur lors d'initialisation du ConverterManager", e);
@@ -112,16 +146,34 @@ public class ConverterManager {
     public Path generateConvertedPack() throws Exception {
         Path javaPackPath = getJavaPackPath(RiftPlugin.getInstance());
 
-        Path outputDir = plugin.getDataFolder().toPath().resolve("output");
+        Path outputDir = plugin.getOutputDir();
+
         FilesUtils.deleteDirectory(outputDir.toFile());
         Files.createDirectories(outputDir);
 
-        Path workDir = outputDir.resolve("internal");
-        Path javaExtractDir = workDir.resolve("java");
-        Path bedrockBuildDir = workDir.resolve("bedrock");
+        Path javaExtractDir = outputDir.resolve("java");
+        Path bedrockBuildDir = outputDir.resolve("bedrock");
         Files.createDirectories(bedrockBuildDir);
 
         ZipUtils.unzip(javaPackPath, javaExtractDir);
+
+        this.assetRender = new AssetRender(javaPackPath.toFile(), outputDir);
+
+        AtlasOptions options = AtlasOptions.builder()
+                .filter(id -> {
+                    if (id.startsWith("minecraft:"))
+                        return false;
+                    System.out.println(id);
+
+                    return true;
+                })
+                .tileSize(128)
+                .columns(100)
+                .background(Background.checkerboard())
+                .progressLogging(false)                        // on by default; a library consumer wants it off
+                .build();
+
+        ImageData sheet = new AtlasRenderer(assetRender.getContext()).render(options).image();
 
         ProtocolLibrary.getProtocolManager().addPacketListener(
                 new ChestGuiTitleListener(javaExtractDir,
@@ -129,6 +181,8 @@ public class ConverterManager {
                         RiftPlugin.getInstance()));
 
         for (PackWriter writer : writers) {
+            writer.linkAssetRender(this.assetRender);
+
             writer.write(bedrockBuildDir, javaExtractDir);
         }
 

@@ -26,7 +26,7 @@ import java.util.TreeMap;
 /**
  * Writer qui gère la prise en charge des icons/emojis ("font_images" d'items adder)
  */
-public class IconsWriter implements PackWriter {
+public class IconsWriter extends PackWriter {
 
     private final Path itemsAdderContentsPath;
 

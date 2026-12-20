@@ -20,7 +20,7 @@ import java.util.*;
  * Suite logique de TooltipGlyphAssignatorWriter.
  * On applique le glyph sur l'item qui doit avoir un tooltip.
  */
-public class TooltipGlyphApplicatorWriter implements PackWriter {
+public class TooltipGlyphApplicatorWriter extends PackWriter {
 
     private final List<ItemEntry> items;
     private final Path itemsAdderContents;

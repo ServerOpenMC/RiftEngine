@@ -13,7 +13,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ChestScreenWriter implements PackWriter {
+public class ChestScreenWriter extends PackWriter {
     public static final List<ResolvedChestGui> chestGuis = new ArrayList<>();
     private static final String OUTPUT_FILE = "ui/chest_screen.json";
     public static final String PREFIX = "rift";

@@ -8,7 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
-public class IconWriter implements PackWriter {
+public class IconWriter extends PackWriter {
     private static final String OUTPUT_FILE = "pack_icon.png";
 
     @Override
