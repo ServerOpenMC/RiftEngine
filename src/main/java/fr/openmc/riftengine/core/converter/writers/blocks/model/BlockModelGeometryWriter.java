@@ -106,8 +106,7 @@ public class BlockModelGeometryWriter extends PackWriter {
                                         "pivot": [0, 8, 0],
                                         "rotation": [0, 45, 0],
                                         "uv": {
-                                            "north": {"uv": [0, 0], "uv_size": [<texture_width>, <texture_height>]},
-                                            "south": {"uv": [0, 0], "uv_size": [<texture_width>, <texture_height>]}
+                                            "north": {"uv": [0, 0], "uv_size": [<texture_width>, <texture_height>]}
                                         }
                                     },
                                     {
@@ -116,8 +115,7 @@ public class BlockModelGeometryWriter extends PackWriter {
                                         "pivot": [0, 8, 0],
                                         "rotation": [0, -45, 0],
                                         "uv": {
-                                            "north": {"uv": [0, 0], "uv_size": [<texture_width>, <texture_height>]},
-                                            "south": {"uv": [0, 0], "uv_size": [<texture_width>, <texture_height>]}
+                                            "north": {"uv": [0, 0], "uv_size": [<texture_width>, <texture_height>]}
                                         }
                                     }
                                 ]
