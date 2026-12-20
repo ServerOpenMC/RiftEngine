@@ -44,10 +44,8 @@ public class CustomArmorAttachableWriter extends PackWriter {
                             "baby": "geometry.humanoid.baby.armor.<type>"
                         },
                         "scripts": {
-                            // Prevents parts of the player's skin from sticking through the armor
                             "parent_setup": "v.<type_2>_layer_visible = false;",
                             "pre_animation": [
-                                // Variable used by the render controller to determine whether the "baby" geometry and texture should be used
                                 "v.use_baby_geo = q.is_baby && c.owning_entity->v.use_dedicated_baby_armor;"
                             ]
                         },
@@ -74,7 +72,7 @@ public class CustomArmorAttachableWriter extends PackWriter {
 
             String bedrockIdentifier;
             if (resolvedItems.isEmpty()) {
-                bedrockIdentifier = resolver.resolveBedrockIdentifier(item, "null");
+                bedrockIdentifier = resolver.resolveBedrockIdentifier(item);
             } else {
                 bedrockIdentifier = resolvedItems.getFirst().bedrockIdentifier();
             }

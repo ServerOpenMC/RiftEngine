@@ -89,8 +89,6 @@ public class ItemsMappingWriter extends PackWriter {
 
     private JsonObject handleUniqueTexture(ItemEntry item, ItemResourceResolver resolver, ResolvedItemResource resource) {
         JsonObject def = new JsonObject();
-        if (item.getKey().contains("vegetation"))
-            System.out.println(item.namespacedId() + " - " + item.getCustomModelData());
         if (item.getCustomModelData() != null) {
             def.addProperty("type", "legacy");
             def.addProperty("custom_model_data", item.getCustomModelData());
