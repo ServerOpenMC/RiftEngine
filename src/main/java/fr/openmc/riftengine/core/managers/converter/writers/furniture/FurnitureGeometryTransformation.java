@@ -89,6 +89,34 @@ public final class FurnitureGeometryTransformation {
                 ms.x() * s, ms.y() * s, ms.z() * s);
     }
 
+    public static void applyItemFrame(JsonObject geometryRoot, JsonObject modelDisplay) {
+        JsonObject geometry = geometryRoot.getAsJsonArray("minecraft:geometry")
+                .get(0).getAsJsonObject();
+
+        JsonObject fixed = getDisplayMode(modelDisplay, ItemDisplayMode.FIXED);
+        Vec3 ms = displayVec(fixed, "scale", Vec3.ONE);
+        Vec3 mt = displayVec(fixed, "translation", Vec3.ZERO);
+        Vec3 mr = displayVec(fixed, "rotation", Vec3.ZERO);
+
+        Quaternionf q = new Quaternionf()
+                .rotationX((float) -Math.PI / 2)
+                .rotateY((float) Math.PI);
+
+        Vector3f moved = q.transform(new Vector3f(
+                (float) (mt.x() * 0.5),
+                (float) (mt.y() * 0.5),
+                (float) (mt.z() * 0.5)));
+
+        q.mul(new Quaternionf().rotationXYZ(
+                (float) Math.toRadians(mr.x()),
+                (float) Math.toRadians(mr.y()),
+                (float) Math.toRadians(mr.z())));
+
+        place(geometry, geometry.getAsJsonArray("bones"), q,
+                moved.x, moved.y, -moved.z,
+                ms.x() * 0.5, ms.y() * 0.5, ms.z() * 0.5);
+    }
+
     private static void place(
             JsonObject geometry, JsonArray bones, Quaternionf q,
             double cx, double cy, double cz,

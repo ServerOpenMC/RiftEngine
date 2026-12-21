@@ -2,7 +2,6 @@ package fr.openmc.riftengine.core.managers.converter.writers.furniture;
 
 import com.google.gson.JsonObject;
 import fr.openmc.riftengine.api.scanner.furniture.FurnitureEntry;
-import fr.openmc.riftengine.api.scanner.items.entry.behaviours.furniture.FurnitureEntityType;
 import fr.openmc.riftengine.core.RiftLog;
 import fr.openmc.riftengine.core.managers.converter.writers.PackWriter;
 import fr.openmc.riftengine.core.utils.model.JavaModelToGeometryConverter;
@@ -41,11 +40,12 @@ public class FurnitureGeometryWriter extends PackWriter {
 
             JsonObject modelDisplay = model.has("display") ? model.getAsJsonObject("display") : null;
 
-            if (furniture.behaviour().entity() == FurnitureEntityType.ARMOR_STAND) {
-                FurnitureGeometryTransformation.applyArmorStand(
+            switch (furniture.behaviour().entity()) {
+                case ARMOR_STAND -> FurnitureGeometryTransformation.applyArmorStand(
                         geometry, modelDisplay, furniture.behaviour().small());
-            } else {
-                FurnitureGeometryTransformation.applyTransformation(
+                case ITEM_FRAME -> FurnitureGeometryTransformation.applyItemFrame(
+                        geometry, modelDisplay);
+                default -> FurnitureGeometryTransformation.applyTransformation(
                         geometry, furniture.behaviour().transformation(), modelDisplay);
             }
             writeJsonFile(furniture.geometryPath(bedrockRootPath), geometry);

@@ -11,14 +11,11 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
-import org.bukkit.entity.ArmorStand;
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.ItemDisplay;
-import org.bukkit.entity.Player;
+import org.bukkit.block.BlockFace;
+import org.bukkit.entity.*;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
@@ -62,15 +59,24 @@ public final class FurnitureManager implements Listener {
         RiftPlugin.getInstance().registerListener(this);
 
         for (World world : Bukkit.getWorlds()) {
-            for (ItemDisplay display : world.getEntitiesByClass(ItemDisplay.class)) {
-                createFurniture(display);
+            for (Entity entity : world.getEntities()) {
+                createFurniture(entity);
             }
         }
     }
 
     public void stop() {
-        for (UUID furnitureUUID : Set.copyOf(furnitureByStand.keySet())) {
-            removeFurniture(furnitureUUID);
+        // Réaffiche les cadres cachés
+        for (UUID sourceUUID : standByDisplay.keySet()) {
+            if (Bukkit.getEntity(sourceUUID) instanceof ItemFrame frame) {
+                for (Player player : Bukkit.getOnlinePlayers()) {
+                    player.showEntity(RiftPlugin.getInstance(), frame);
+                }
+            }
+        }
+
+        for (UUID standUUID : Set.copyOf(furnitureByStand.keySet())) {
+            removeFurniture(standUUID);
         }
 
         standByDisplay.clear();
@@ -81,16 +87,11 @@ public final class FurnitureManager implements Listener {
     public void onAdd(EntityAddToWorldEvent event) {
         Entity entity = event.getEntity();
 
-        if (entity instanceof ItemDisplay display) {
+        if (entity instanceof ItemDisplay || entity instanceof ItemFrame) {
             Bukkit.getScheduler().runTask(
-                    RiftPlugin.getInstance(),
-                    () -> createFurniture(display)
-            );
+                    RiftPlugin.getInstance(), () -> createFurniture(entity));
         } else if (entity instanceof ArmorStand stand
-                && stand.getPersistentDataContainer().has(
-                FURNITURE_KEY,
-                PersistentDataType.STRING
-        )
+                && stand.getPersistentDataContainer().has(FURNITURE_KEY, PersistentDataType.STRING)
                 && !furnitureByStand.containsKey(stand.getUniqueId())) {
             stand.remove();
         }
@@ -98,28 +99,23 @@ public final class FurnitureManager implements Listener {
 
     @EventHandler
     public void onRemove(EntityRemoveFromWorldEvent event) {
-        if (!(event.getEntity() instanceof ItemDisplay display)) return;
-
-        UUID standUUID = standByDisplay.remove(display.getUniqueId());
-
-        if (standUUID != null) {
-            removeFurniture(standUUID);
-        }
+        UUID standUUID = standByDisplay.remove(event.getEntity().getUniqueId());
+        if (standUUID != null) removeFurniture(standUUID);
     }
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
-
         if (!GeyserApi.api().isBedrockPlayer(player.getUniqueId())) return;
 
-        for (UUID furnitureUUID : furnitureByStand.keySet()) {
-            Entity entity = Bukkit.getEntity(furnitureUUID);
+        standByDisplay.forEach((sourceUUID, standUUID) -> {
+            Entity stand = Bukkit.getEntity(standUUID);
+            if (stand != null) player.showEntity(RiftPlugin.getInstance(), stand);
 
-            if (entity != null) {
-                player.showEntity(RiftPlugin.getInstance(), entity);
+            if (Bukkit.getEntity(sourceUUID) instanceof ItemFrame frame) {
+                player.hideEntity(RiftPlugin.getInstance(), frame);
             }
-        }
+        });
     }
 
     @EventHandler
@@ -143,59 +139,59 @@ public final class FurnitureManager implements Listener {
         }, 2L);
     }
 
-    private void createFurniture(ItemDisplay display) {
-        if (!display.isValid()
-                || standByDisplay.containsKey(display.getUniqueId()))
-            return;
+    private void createFurniture(Entity source) {
+        if (!source.isValid() || standByDisplay.containsKey(source.getUniqueId())) return;
 
-        String furnitureId = display.getPersistentDataContainer().get(
-                IA_FURNITURE,
-                PersistentDataType.STRING
-        );
-
+        String furnitureId = source.getPersistentDataContainer()
+                .get(IA_FURNITURE, PersistentDataType.STRING);
         if (furnitureId == null || !furnituresId.contains(furnitureId)) return;
 
-        Location location = display.getLocation();
-        ItemStack helmet = display.getItemStack().clone();
-        String face = display.getPersistentDataContainer().get(IA_FACE, PersistentDataType.STRING);
+        Location location = source.getLocation();
+        ItemStack helmet;
+        String variant = "floor";
 
-        String variant = face != null && WALL_FACES.contains(face) ? "wall" : "floor";
+        if (source instanceof ItemDisplay display) {
+            helmet = display.getItemStack().clone();
+            String face = source.getPersistentDataContainer()
+                    .get(IA_FACE, PersistentDataType.STRING);
+            if (face != null && WALL_FACES.contains(face)) variant = "wall";
+        } else if (source instanceof ItemFrame frame && frame.getFacing() == BlockFace.UP) {
+            helmet = frame.getItem().clone();
+            location.setY(location.getBlockY());
+            location.setYaw(frame.getRotation().ordinal() * 45f);
+            location.setPitch(0);
+        } else {
+            return;
+        }
+
+        if (helmet.isEmpty()) return;
+
         String path = "furniture_" + variant + "/" + furnitureId.replace(':', '/');
         helmet.editMeta(meta -> meta.setItemModel(new NamespacedKey("riftengine", path)));
 
-        ArmorStand finalStand = location.getWorld().spawn(
-                location,
-                ArmorStand.class,
-                stand -> {
-                    stand.setVisibleByDefault(false);
-                    stand.setInvisible(true);
-                    stand.setMarker(true);
-                    stand.setGravity(false);
-                    stand.setSilent(true);
-                    stand.setInvulnerable(true);
-                    stand.setPersistent(false);
+        ArmorStand created = location.getWorld().spawn(location, ArmorStand.class, stand -> {
+            stand.setVisibleByDefault(false);
+            stand.setInvisible(true);
+            stand.setMarker(true);
+            stand.setGravity(false);
+            stand.setSilent(true);
+            stand.setInvulnerable(true);
+            stand.setPersistent(false);
+            stand.getPersistentDataContainer()
+                    .set(FURNITURE_KEY, PersistentDataType.STRING, furnitureId);
+            stand.getEquipment().setHelmet(helmet);
+            furnitureByStand.put(stand.getUniqueId(), furnitureId);
+        });
 
-                    stand.getPersistentDataContainer().set(FURNITURE_KEY, PersistentDataType.STRING, furnitureId);
-
-                    EntityEquipment equipment = stand.getEquipment();
-                    if (equipment != null) {
-                        equipment.setHelmet(helmet);
-                    }
-
-                    furnitureByStand.put(stand.getUniqueId(), furnitureId);
-                }
-        );
-
-        finalStand.setRotation(
-                location.getYaw(),
-                location.getPitch()
-        );
-
-        standByDisplay.put(display.getUniqueId(), finalStand.getUniqueId());
+        created.setRotation(location.getYaw(), location.getPitch());
+        standByDisplay.put(source.getUniqueId(), created.getUniqueId());
 
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (GeyserApi.api().isBedrockPlayer(player.getUniqueId())) {
-                player.showEntity(RiftPlugin.getInstance(), finalStand);
+            if (!GeyserApi.api().isBedrockPlayer(player.getUniqueId())) continue;
+
+            player.showEntity(RiftPlugin.getInstance(), created);
+            if (source instanceof ItemFrame frame) {
+                player.hideEntity(RiftPlugin.getInstance(), frame);
             }
         }
     }
