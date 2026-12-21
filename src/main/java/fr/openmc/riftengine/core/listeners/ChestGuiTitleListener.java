@@ -8,7 +8,7 @@ import com.comphenix.protocol.events.PacketEvent;
 import com.comphenix.protocol.wrappers.WrappedChatComponent;
 import fr.openmc.core.OMCRegistry;
 import fr.openmc.riftengine.api.utils.IdentifierUtils;
-import fr.openmc.riftengine.core.converter.writers.glyph.chestgui.ChestScreenWriter;
+import fr.openmc.riftengine.core.managers.converter.writers.glyph.chestgui.ChestScreenWriter;
 import fr.openmc.riftengine.core.utils.FloodgateUtils;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
