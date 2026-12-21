@@ -6,6 +6,7 @@ import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import fr.openmc.riftengine.api.scanner.furniture.FurnitureEntry;
 import fr.openmc.riftengine.core.RiftPlugin;
 import fr.openmc.riftengine.core.managers.converter.ConverterManager;
+import io.papermc.paper.event.player.PlayerTrackEntityEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -18,6 +19,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.EntityEquipment;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.geysermc.geyser.api.GeyserApi;
@@ -118,6 +120,27 @@ public final class FurnitureManager implements Listener {
                 player.showEntity(RiftPlugin.getInstance(), entity);
             }
         }
+    }
+
+    @EventHandler
+    public void onTrack(PlayerTrackEntityEvent event) {
+        Player player = event.getPlayer();
+        if (!(event.getEntity() instanceof ArmorStand stand)
+                || !GeyserApi.api().isBedrockPlayer(player.getUniqueId())) return;
+
+        Bukkit.getScheduler().runTaskLater(RiftPlugin.getInstance(), () -> {
+            String id = stand.getPersistentDataContainer().get(IA_FURNITURE, PersistentDataType.STRING);
+            if (!stand.isValid() || !player.isOnline()
+                    || id == null || !furnituresId.contains(id)) return;
+
+            ItemStack helmet = stand.getEquipment().getHelmet();
+            if (helmet == null || helmet.isEmpty()) return;
+
+            ItemStack fake = helmet.clone();
+            fake.editMeta(meta -> meta.setItemModel(new NamespacedKey(
+                    "riftengine", "furniture_floor/" + id.replace(':', '/'))));
+            player.sendEquipmentChange(stand, EquipmentSlot.HEAD, fake);
+        }, 2L);
     }
 
     private void createFurniture(ItemDisplay display) {

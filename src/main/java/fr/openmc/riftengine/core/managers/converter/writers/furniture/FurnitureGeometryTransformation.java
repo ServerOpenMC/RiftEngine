@@ -20,9 +20,6 @@ import static fr.openmc.riftengine.core.utils.model.JavaModelToGeometryConverter
  */
 public final class FurnitureGeometryTransformation {
 
-    private FurnitureGeometryTransformation() {
-    }
-
     public static void applyTransformation(
             JsonObject geometryRoot,
             DisplayTransformation t,
@@ -38,10 +35,7 @@ public final class FurnitureGeometryTransformation {
         Vec3 mr = displayVec(display, "rotation", Vec3.ZERO);
         Vec3 fs = t.scale();
 
-        double sx = fs.x() * ms.x();
-        double sy = fs.y() * ms.y();
-        double sz = fs.z() * ms.z();
-
+        // Même ordre que Java : left * right * Y180 * rotation du modèle
         Quaternionf q = quat(t.leftRotation())
                 .mul(quat(t.rightRotation()))
                 .rotateY((float) Math.PI);
@@ -56,10 +50,50 @@ public final class FurnitureGeometryTransformation {
                 (float) Math.toRadians(mr.y()),
                 (float) Math.toRadians(mr.z())));
 
-        double cx = t.translation().x() * 16 + moved.x;
-        double cy = t.translation().y() * 16 + moved.y;
-        double cz = -(t.translation().z() * 16 + moved.z);
+        place(geometry, bones, q,
+                t.translation().x() * 16 + moved.x,
+                t.translation().y() * 16 + moved.y,
+                -(t.translation().z() * 16 + moved.z),
+                fs.x() * ms.x(), fs.y() * ms.y(), fs.z() * ms.z());
+    }
 
+    public static void applyArmorStand(
+            JsonObject geometryRoot,
+            JsonObject modelDisplay,
+            boolean small
+    ) {
+        JsonObject geometry = geometryRoot.getAsJsonArray("minecraft:geometry")
+                .get(0).getAsJsonObject();
+        JsonArray bones = geometry.getAsJsonArray("bones");
+
+        JsonObject head = getDisplayMode(modelDisplay, ItemDisplayMode.HEAD);
+        Vec3 ms = displayVec(head, "scale", Vec3.ONE);
+        Vec3 mt = displayVec(head, "translation", Vec3.ZERO);
+        Vec3 mr = displayVec(head, "rotation", Vec3.ZERO);
+
+        double pivot = small ? 12 : 24;
+        double f = small ? 0.75 : 1;
+        double comp = small ? 1 / 0.55 : 1;
+        double s = 0.625 * f * comp;
+
+        Quaternionf q = new Quaternionf()
+                .rotateY((float) Math.PI)
+                .rotateXYZ((float) Math.toRadians(mr.x()),
+                        (float) Math.toRadians(mr.y()),
+                        (float) Math.toRadians(mr.z()));
+
+        place(geometry, bones, q,
+                -mt.x() * s,
+                (pivot + 4 * f) * comp + mt.y() * s,
+                mt.z() * s,
+                ms.x() * s, ms.y() * s, ms.z() * s);
+    }
+
+    private static void place(
+            JsonObject geometry, JsonArray bones, Quaternionf q,
+            double cx, double cy, double cz,
+            double sx, double sy, double sz
+    ) {
         double ox = cx;
         double oy = cy - sy * 8;
         double oz = cz;
