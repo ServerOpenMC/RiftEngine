@@ -1,12 +1,12 @@
 package fr.openmc.riftengine.core.converter;
 
 import com.comphenix.protocol.ProtocolLibrary;
-import dev.simplified.image.ImageData;
-import dev.simplified.image.pixel.Background;
 import fr.openmc.core.OMCRegistry;
 import fr.openmc.core.bootstrap.integration.OMCLogger;
 import fr.openmc.core.utils.ZipUtils;
 import fr.openmc.core.utils.file.FilesUtils;
+import fr.openmc.riftengine.api.scanner.furniture.FurnitureEntry;
+import fr.openmc.riftengine.api.scanner.furniture.FurnitureScanner;
 import fr.openmc.riftengine.api.scanner.items.ItemEntry;
 import fr.openmc.riftengine.core.RiftConfig;
 import fr.openmc.riftengine.core.RiftPlugin;
@@ -18,6 +18,9 @@ import fr.openmc.riftengine.core.converter.writers.blocks.model.BlockModelAnimat
 import fr.openmc.riftengine.core.converter.writers.blocks.model.BlockModelAttachableWriter;
 import fr.openmc.riftengine.core.converter.writers.blocks.model.BlockModelGeometryWriter;
 import fr.openmc.riftengine.core.converter.writers.blocks.model.TerrainTextureWriter;
+import fr.openmc.riftengine.core.converter.writers.furniture.FurnitureEntityWriter;
+import fr.openmc.riftengine.core.converter.writers.furniture.FurnitureGeometryWriter;
+import fr.openmc.riftengine.core.converter.writers.furniture.FurnitureTextureWriter;
 import fr.openmc.riftengine.core.converter.writers.glyph.chestgui.ChestGuiTextureWriter;
 import fr.openmc.riftengine.core.converter.writers.glyph.chestgui.ChestScreenWriter;
 import fr.openmc.riftengine.core.converter.writers.glyph.font.FontWriter;
@@ -51,31 +54,54 @@ import fr.openmc.riftengine.core.resolvers.mcmeta.animation.AnimationMcMetaResol
 import fr.openmc.riftengine.core.resolvers.mcmeta.gui.GuiMcMetaResolver;
 import fr.openmc.riftengine.core.resolvers.tooltip.TooltipResourceResolver;
 import fr.openmc.riftengine.core.utils.AssetRender;
-import lib.minecraft.renderer.AtlasRenderer;
-import lib.minecraft.renderer.call.request.AtlasOptions;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class ConverterManager {
+    private final AssetRender assetRender;
 
-    private final RiftPlugin plugin;
-    private AssetRender assetRender;
+    private final Path outputDir;
+    private final Path bedrockDir;
+    private final Path javaDir;
 
     private final List<PackWriter> writers = new ArrayList<>();
 
-    public ConverterManager(RiftPlugin plugin) {
-        this.plugin = plugin;
+    public ConverterManager(RiftPlugin plugin) throws IOException {
         RiftConfig config = plugin.getRiftConfig();
         Path itemsAdderContents = getItemsAdderContents(plugin);
+
+        Path javaPackPath = getJavaPackPath(RiftPlugin.getInstance());
+
+        this.outputDir = plugin.getOutputDir();
+
+        FilesUtils.deleteDirectory(outputDir.toFile());
+        Files.createDirectories(outputDir);
+
+        this.javaDir = outputDir.resolve("java");
+        this.bedrockDir = outputDir.resolve("bedrock");
+        Files.createDirectories(this.bedrockDir);
+
+        ZipUtils.unzip(javaPackPath, this.javaDir);
+
+        this.assetRender = new AssetRender(javaPackPath.toFile(), outputDir);
+
+        ProtocolLibrary.getProtocolManager().addPacketListener(
+                new ChestGuiTitleListener(this.javaDir,
+                        getItemsAdderContents(RiftPlugin.getInstance()).getParent(),
+                        RiftPlugin.getInstance()));
 
         try {
             PackIdentity identity = PackIdentity.loadOrCreate(plugin);
             List<ItemEntry> items = OMCRegistry.SCANNERS.ITEMS.scan(itemsAdderContents);
+            Map<String, FurnitureEntry> furnitures = OMCRegistry.SCANNERS.FURNITURE.getCache(
+                    new FurnitureScanner.Input(items, javaDir));
 
             ItemResourceResolver itemResolver = RiftRegistry.RESOLVERS.ITEM_RESOURCE_RESOLVER;
             BlockGeometryResolver blockGeometryResolver = RiftRegistry.RESOLVERS.BLOCK_GEOMETRY_RESOLVER;
@@ -131,6 +157,10 @@ public class ConverterManager {
             register("Générations des attachable pour les blocks 3D", new BlockModelAttachableWriter(items));
             register("Générations des animations pour les blocks 3D", new BlockModelAnimationWriter(items));
 
+            register("Génération des textures pour les furnitures", new FurnitureTextureWriter(furnitures));
+            register("Génération des géométries pour les furnitures", new FurnitureGeometryWriter(furnitures));
+            register("Génération des entités pour les furnitures", new FurnitureEntityWriter(furnitures));
+
         } catch (Exception e) {
             throw new RuntimeException("Erreur lors d'initialisation du ConverterManager", e);
         }
@@ -144,51 +174,15 @@ public class ConverterManager {
      * Prends un pack java et le convertit en pack bedrock
      */
     public Path generateConvertedPack() throws Exception {
-        Path javaPackPath = getJavaPackPath(RiftPlugin.getInstance());
-
-        Path outputDir = plugin.getOutputDir();
-
-        FilesUtils.deleteDirectory(outputDir.toFile());
-        Files.createDirectories(outputDir);
-
-        Path javaExtractDir = outputDir.resolve("java");
-        Path bedrockBuildDir = outputDir.resolve("bedrock");
-        Files.createDirectories(bedrockBuildDir);
-
-        ZipUtils.unzip(javaPackPath, javaExtractDir);
-
-        this.assetRender = new AssetRender(javaPackPath.toFile(), outputDir);
-
-        AtlasOptions options = AtlasOptions.builder()
-                .filter(id -> {
-                    if (id.startsWith("minecraft:"))
-                        return false;
-                    System.out.println(id);
-
-                    return true;
-                })
-                .tileSize(128)
-                .columns(100)
-                .background(Background.checkerboard())
-                .progressLogging(false)                        // on by default; a library consumer wants it off
-                .build();
-
-        ImageData sheet = new AtlasRenderer(assetRender.getContext()).render(options).image();
-
-        ProtocolLibrary.getProtocolManager().addPacketListener(
-                new ChestGuiTitleListener(javaExtractDir,
-                        getItemsAdderContents(RiftPlugin.getInstance()).getParent(),
-                        RiftPlugin.getInstance()));
-
         for (PackWriter writer : writers) {
             writer.linkAssetRender(this.assetRender);
 
-            writer.write(bedrockBuildDir, javaExtractDir);
+            writer.write(this.bedrockDir, this.javaDir);
         }
 
         Path outputPack = outputDir.resolve("bedrock_pack.mcpack");
         Files.deleteIfExists(outputPack);
-        ZipUtils.zip(bedrockBuildDir, outputPack);
+        ZipUtils.zip(this.bedrockDir, outputPack);
 
         OMCLogger.successFormatted("Pack bedrock généré : " + outputPack);
         return outputPack;

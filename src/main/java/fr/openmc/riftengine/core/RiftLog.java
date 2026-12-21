@@ -27,6 +27,9 @@ public enum RiftLog {
     MODEL_PARENT("le model ({}) convertit est null, le model hérite surement de parent et doit etre géré autrement", LogType.WARN),
     MODEL_NULL("la texture 2d de {}, ne peut pas etre crée car son model est null", LogType.WARN),
 
+    FURNITURE_TEXTURE_NOT_RESOLVED("la texture pour la furniture {} ne peut pas etre résolue", LogType.WARN),
+    FURNITURE_GEO_CONVERT("Convertion en .geo la furniture {} ne peut pas etre execute", LogType.WARN),
+
     PATH_CANT_REDUCED_TO_TEXTURES("resource {} ne peut pas etre réduite à un chemin de texture", LogType.WARN),
     ;
 

@@ -6,7 +6,7 @@ import fr.openmc.riftengine.api.scanner.items.ItemEntry;
 import fr.openmc.riftengine.api.scanner.items.entry.ItemModel;
 import fr.openmc.riftengine.api.utils.IdentifierUtils;
 import fr.openmc.riftengine.core.converter.writers.PackWriter;
-import fr.openmc.riftengine.core.converter.writers.items.specials.model.converter.ModelTextureAtlas;
+import fr.openmc.riftengine.core.utils.model.ModelTextureAtlas;
 
 import javax.imageio.ImageIO;
 import java.nio.file.Files;

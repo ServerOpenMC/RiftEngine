@@ -62,7 +62,11 @@ public class RiftPlugin extends JavaPlugin implements EventRegistrar {
         RiftRegistry.initAll();
 
         // * Managers
-        converterManager = new ConverterManager(this);
+        try {
+            converterManager = new ConverterManager(this);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
         updateBedrockResourcePack();
 
         // * Listeners

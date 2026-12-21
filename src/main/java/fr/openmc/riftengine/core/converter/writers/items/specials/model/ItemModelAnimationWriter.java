@@ -7,7 +7,7 @@ import fr.openmc.riftengine.api.scanner.items.ItemEntry;
 import fr.openmc.riftengine.api.scanner.items.entry.ItemModel;
 import fr.openmc.riftengine.api.utils.IdentifierUtils;
 import fr.openmc.riftengine.core.converter.writers.PackWriter;
-import fr.openmc.riftengine.core.converter.writers.items.specials.model.converter.JavaModelToGeometryConverter;
+import fr.openmc.riftengine.core.utils.model.JavaModelToGeometryConverter;
 
 import java.nio.file.Path;
 import java.util.HashSet;

@@ -1,4 +1,4 @@
-package fr.openmc.riftengine.core.converter.writers.items.specials.model.converter;
+package fr.openmc.riftengine.core.utils.model;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;

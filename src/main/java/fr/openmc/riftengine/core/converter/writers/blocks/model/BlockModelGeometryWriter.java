@@ -7,11 +7,11 @@ import fr.openmc.riftengine.api.scanner.items.entry.behaviours.block.BlockFaces;
 import fr.openmc.riftengine.api.scanner.items.entry.behaviours.block.BlocksBehaviour;
 import fr.openmc.riftengine.api.utils.IdentifierUtils;
 import fr.openmc.riftengine.core.converter.writers.PackWriter;
-import fr.openmc.riftengine.core.converter.writers.items.specials.model.converter.ModelTextureAtlas;
 import fr.openmc.riftengine.core.resolvers.items.ItemResourceResolver;
 import fr.openmc.riftengine.core.resolvers.items.ResolvedItemResource;
 import fr.openmc.riftengine.core.utils.BlockGeometryUtils;
 import fr.openmc.riftengine.core.utils.ImageUtils;
+import fr.openmc.riftengine.core.utils.model.ModelTextureAtlas;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;

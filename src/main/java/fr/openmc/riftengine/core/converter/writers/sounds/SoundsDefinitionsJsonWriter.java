@@ -11,7 +11,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Ecrit le sounds_definitions.json qui sert grosso modo a relier les textures aux items (une ref = une resource)
+ * Ecrit le sounds_definitions.json sert a register les sons custom
  */
 public class SoundsDefinitionsJsonWriter extends PackWriter {
     private static final String OUTPUT_FILE = "sounds/sound_definitions.json";

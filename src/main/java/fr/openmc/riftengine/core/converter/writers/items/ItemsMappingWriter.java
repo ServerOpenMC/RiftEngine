@@ -37,7 +37,6 @@ public class ItemsMappingWriter extends PackWriter {
             List<ResolvedItemResource> resources = resolver.resolve(javaRootPath, item);
 
             String material = item.getMaterial().getKey().asString();
-            System.out.println("choose " + item.namespacedId() + " " + material);
 
             if (material.equals("minecraft:tripwire"))
                 material = "minecraft:tripwire_hook";
