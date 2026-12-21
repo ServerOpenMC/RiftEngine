@@ -2,6 +2,7 @@ package fr.openmc.riftengine.core.managers.converter.writers.items;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import fr.openmc.riftengine.api.scanner.furniture.FurnitureEntry;
 import fr.openmc.riftengine.api.scanner.items.ItemEntry;
 import fr.openmc.riftengine.core.RiftPlugin;
 import fr.openmc.riftengine.core.managers.converter.writers.PackWriter;
@@ -18,12 +19,15 @@ import java.util.Map;
 
 public class ItemsMappingWriter extends PackWriter {
     private final List<ItemEntry> items;
+    private final Map<String, FurnitureEntry> furnitures;
     private final ItemResourceResolver resolver;
     private static final String OUTPUT_FILE = "custom_mappings/ia-items-injected.json";
 
-    public ItemsMappingWriter(List<ItemEntry> items, ItemResourceResolver resolver) {
+    public ItemsMappingWriter(List<ItemEntry> items, ItemResourceResolver resolver,
+                              Map<String, FurnitureEntry> furnitures) {
         this.items = items;
         this.resolver = resolver;
+        this.furnitures = furnitures;
     }
 
     @Override
@@ -72,6 +76,27 @@ public class ItemsMappingWriter extends PackWriter {
             } else {
                 // * Gestion des items qui n'a pas de textures (donc dans notre cas model)
                 addUniqueTextureDefinition(definitions, item, resolver, null);
+            }
+        }
+
+        // * Génération des items pour les furnitures
+        for (FurnitureEntry furniture : furnitures.values()) {
+            ItemEntry item = furniture.item();
+            String id = resolver.resolveBedrockIdentifier(item);
+
+            for (String variant : new String[]{"floor", "wall"}) {
+                JsonObject def = new JsonObject();
+                def.addProperty("type", "definition");
+                def.addProperty("model", "riftengine:furniture_" + variant + "/"
+                        + item.getNamespace() + "/" + item.getKey());
+                def.addProperty("bedrock_identifier", id + "_" + variant);
+
+                JsonObject options = new JsonObject();
+                options.addProperty("icon", id + "_icon");
+                def.add("bedrock_options", options);
+
+                byMaterial.computeIfAbsent(item.getMaterial().getKey().asString(), _ -> new JsonArray())
+                        .add(def);
             }
         }
 

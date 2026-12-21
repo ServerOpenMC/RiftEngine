@@ -1,3 +1,4 @@
+
 package fr.openmc.riftengine.core.utils.model;
 
 import com.google.gson.JsonArray;
@@ -16,43 +17,51 @@ public final class JavaModelToGeometryConverter {
     private static final double CENTRE_Y = 0.0;
     private static final double CENTRE_Z = 8.0;
 
-    /**
-     * @param javaModel le JSON du modèle Java
-     * @param geometryId ex. "geometry.omc_dream.orb.orb_cloud"
-     * @param itemBinding true pour ajouter le binding d'item tenu en main (attachable)
-     * @param atlas l'atlas de textures (donc le regroupement des textures)
-     * @return le contenu du .geo.json, ou null si aucun élément exploitable
-     */
-    public static JsonObject convert(JsonObject javaModel, String geometryId, boolean itemBinding,
-                                     ModelTextureAtlas atlas) {
-        if (!javaModel.has("elements") || !javaModel.get("elements").isJsonArray()) return null;
+    public static final String ROOT_BONE = "bone";
+
+    public static JsonObject convert(JsonObject javaModel, String geometryId,
+                                     boolean itemBinding, ModelTextureAtlas atlas) {
+        if (!javaModel.has("elements") || !javaModel.get("elements").isJsonArray()) {
+            return null;
+        }
 
         int texW = 16;
         int texH = 16;
-        if (javaModel.has("texture_size") && javaModel.get("texture_size").isJsonArray()) {
+
+        if (javaModel.has("texture_size")
+                && javaModel.get("texture_size").isJsonArray()) {
             JsonArray ts = javaModel.getAsJsonArray("texture_size");
+
             if (ts.size() >= 2) {
                 texW = ts.get(0).getAsInt();
                 texH = ts.get(1).getAsInt();
             }
         }
+
         if (atlas != null) {
             texW = atlas.width();
             texH = atlas.height();
         }
+
         double scaleU = texW / 16.0;
         double scaleV = texH / 16.0;
 
         JsonArray cubes = new JsonArray();
+
         for (JsonElement el : javaModel.getAsJsonArray("elements")) {
             if (!el.isJsonObject()) continue;
+
             JsonObject element = el.getAsJsonObject();
+
             if (!element.has("from") || !element.has("to")) continue;
+
             cubes.add(convertElement(element, scaleU, scaleV, atlas));
         }
+
         if (cubes.isEmpty()) return null;
 
         JsonArray bones = new JsonArray();
+
         bones.add(bone(ROOT_BONE, null, itemBinding, null));
         bones.add(bone(ROOT_BONE + "_x", ROOT_BONE, false, null));
         bones.add(bone(ROOT_BONE + "_y", ROOT_BONE + "_x", false, null));
@@ -76,16 +85,21 @@ public final class JavaModelToGeometryConverter {
         JsonObject root = new JsonObject();
         root.addProperty("format_version", "1.21.0");
         root.add("minecraft:geometry", geoArray);
+
         return root;
     }
 
-    private static JsonObject convertElement(JsonObject element, double scaleU, double scaleV, ModelTextureAtlas atlas) {
+    private static JsonObject convertElement(JsonObject element,
+                                             double scaleU,
+                                             double scaleV,
+                                             ModelTextureAtlas atlas) {
         JsonArray from = element.getAsJsonArray("from");
         JsonArray to = element.getAsJsonArray("to");
 
         double rawFromX = from.get(0).getAsDouble();
         double rawFromY = from.get(1).getAsDouble();
         double rawFromZ = from.get(2).getAsDouble();
+
         double rawToX = to.get(0).getAsDouble();
         double rawToY = to.get(1).getAsDouble();
         double rawToZ = to.get(2).getAsDouble();
@@ -93,6 +107,7 @@ public final class JavaModelToGeometryConverter {
         double fromX = rawFromX - CENTRE_X;
         double fromY = rawFromY - CENTRE_Y;
         double fromZ = rawFromZ - CENTRE_Z;
+
         double toX = rawToX - CENTRE_X;
         double toY = rawToY - CENTRE_Y;
         double toZ = rawToZ - CENTRE_Z;
@@ -100,15 +115,40 @@ public final class JavaModelToGeometryConverter {
         double originX = Math.min(fromX, toX);
         double originY = Math.min(fromY, toY);
         double originZ = Math.min(fromZ, toZ);
+
         double sizeX = Math.max(fromX, toX) - originX;
         double sizeY = Math.max(fromY, toY) - originY;
         double sizeZ = Math.max(fromZ, toZ) - originZ;
 
         originX = -(originX + sizeX);
-        int invertedAxes = (rawFromX > rawToX ? 1 : 0) + (rawFromY > rawToY ? 1 : 0) + (rawFromZ > rawToZ ? 1 : 0);
+
+        int invertedAxes = (rawFromX > rawToX ? 1 : 0)
+                        + (rawFromY > rawToY ? 1 : 0)
+                        + (rawFromZ > rawToZ ? 1 : 0);
+
         if (invertedAxes % 2 == 1) {
-            originX += sizeX;  originY += sizeY;  originZ += sizeZ;
-            sizeX = -sizeX;    sizeY = -sizeY;    sizeZ = -sizeZ;
+            originX += sizeX;
+            originY += sizeY;
+            originZ += sizeZ;
+
+            sizeX = -sizeX;
+            sizeY = -sizeY;
+            sizeZ = -sizeZ;
+        }
+
+        double thickness = 0.05;
+
+        if (sizeX == 0) {
+            originX -= thickness / 2;
+            sizeX = thickness;
+        }
+        if (sizeY == 0) {
+            originY -= thickness / 2;
+            sizeY = thickness;
+        }
+        if (sizeZ == 0) {
+            originZ -= thickness / 2;
+            sizeZ = thickness;
         }
 
         JsonObject cube = new JsonObject();
@@ -117,11 +157,16 @@ public final class JavaModelToGeometryConverter {
 
         if (element.has("rotation") && element.get("rotation").isJsonObject()) {
             JsonObject javaRot = element.getAsJsonObject("rotation");
-            double angle = javaRot.has("angle") ? javaRot.get("angle").getAsDouble() : 0;
-            String axis = javaRot.has("axis") ? javaRot.get("axis").getAsString() : "y";
+
+            double angle = javaRot.has("angle")
+                    ? javaRot.get("angle").getAsDouble() : 0;
+
+            String axis = javaRot.has("axis")
+                    ? javaRot.get("axis").getAsString() : "y";
 
             if (angle != 0) {
                 JsonArray rotation = new JsonArray();
+
                 switch (axis) {
                     case "x" -> {
                         rotation.add(-angle);
@@ -144,14 +189,18 @@ public final class JavaModelToGeometryConverter {
                         rotation.add(0);
                     }
                 }
+
                 cube.add("rotation", rotation);
 
-                if (javaRot.has("origin") && javaRot.get("origin").isJsonArray()) {
+                if (javaRot.has("origin")
+                        && javaRot.get("origin").isJsonArray()) {
                     JsonArray o = javaRot.getAsJsonArray("origin");
+
                     double px = -(o.get(0).getAsDouble() - CENTRE_X);
                     double py = o.get(1).getAsDouble() - CENTRE_Y;
                     double pz = o.get(2).getAsDouble() - CENTRE_Z;
-                    if (px != 0 || py != 0 || pz != 0) cube.add("pivot", toArray(px, py, pz));
+
+                    cube.add("pivot", toArray(px, py, pz));
                 }
             }
         }
@@ -160,45 +209,98 @@ public final class JavaModelToGeometryConverter {
             JsonObject javaFaces = element.getAsJsonObject("faces");
             JsonObject bedrockUV = new JsonObject();
 
-            for (String faceName : new String[]{"north", "east", "south", "west", "up", "down"}) {
-                if (!javaFaces.has(faceName) || !javaFaces.get(faceName).isJsonObject()) continue;
+            for (String faceName : new String[]{
+                    "north", "east", "south", "west", "up", "down"
+            }) {
+                if (!javaFaces.has(faceName)
+                        || !javaFaces.get(faceName).isJsonObject()) {
+                    continue;
+                }
+
                 JsonObject javaFace = javaFaces.getAsJsonObject(faceName);
 
+                boolean explicitUv = javaFace.has("uv")
+                        && javaFace.get("uv").isJsonArray()
+                        && javaFace.getAsJsonArray("uv").size() >= 4;
+
                 double[] uv;
-                if (javaFace.has("uv") && javaFace.get("uv").isJsonArray() && javaFace.getAsJsonArray("uv").size() >= 4) {
+
+                if (explicitUv) {
                     JsonArray a = javaFace.getAsJsonArray("uv");
+
                     uv = new double[]{
-                            a.get(0).getAsDouble(), a.get(1).getAsDouble(),
-                            a.get(2).getAsDouble(), a.get(3).getAsDouble()
+                            a.get(0).getAsDouble(),
+                            a.get(1).getAsDouble(),
+                            a.get(2).getAsDouble(),
+                            a.get(3).getAsDouble()
                     };
                 } else {
-                    uv = defaultFaceUV(faceName, rawFromX, rawFromY, rawFromZ, rawToX, rawToY, rawToZ);
+                    uv = defaultFaceUV(
+                            faceName,
+                            rawFromX, rawFromY, rawFromZ,
+                            rawToX, rawToY, rawToZ
+                    );
                 }
 
                 int faceRotation = 0;
-                if (javaFace.has("rotation") && javaFace.get("rotation").isJsonPrimitive()) {
-                    int normalized = ((javaFace.get("rotation").getAsInt() % 360) + 360) % 360;
-                    if (normalized % 90 == 0) faceRotation = normalized;
+
+                if (javaFace.has("rotation")
+                        && javaFace.get("rotation").isJsonPrimitive()) {
+                    int normalized =
+                            ((javaFace.get("rotation").getAsInt() % 360) + 360) % 360;
+
+                    if (normalized % 90 == 0) {
+                        faceRotation = normalized;
+                    }
                 }
 
                 boolean flip = faceName.equals("up") || faceName.equals("down");
-                double sU = scaleU, sV = scaleV, offU = 0, offV = 0;
+
+                double sU = scaleU;
+                double sV = scaleV;
+                double offU = 0;
+                double offV = 0;
+
                 if (atlas != null) {
-                    String ref = javaFace.has("texture") ? javaFace.get("texture").getAsString() : "#0";
+                    String ref = javaFace.has("texture")
+                            ? javaFace.get("texture").getAsString()
+                            : "#0";
+
                     ModelTextureAtlas.Sprite s = atlas.sprite(ref);
+
                     if (s != null) {
-                        sU = s.width() / 16.0;  sV = s.height() / 16.0;
-                        offU = s.x();           offV = s.y();
+                        sU = s.width() / 16.0;
+                        sV = s.height() / 16.0;
+                        offU = s.x();
+                        offV = s.y();
                     }
                 }
-                bedrockUV.add(faceName, convertFaceUV(uv, flip, sU, sV, offU, offV, faceRotation));
+
+                bedrockUV.add(
+                        faceName,
+                        convertFaceUV(
+                                uv,
+                                flip,
+                                sU,
+                                sV,
+                                offU,
+                                offV,
+                                faceRotation
+                        )
+                );
             }
-            if (bedrockUV.size() > 0) cube.add("uv", bedrockUV);
+
+            if (bedrockUV.size() > 0) {
+                cube.add("uv", bedrockUV);
+            }
         }
+
         return cube;
     }
 
-    private static double[] defaultFaceUV(String face, double fx, double fy, double fz, double tx, double ty, double tz) {
+    private static double[] defaultFaceUV(String face,
+                                          double fx, double fy, double fz,
+                                          double tx, double ty, double tz) {
         return switch (face) {
             case "north" -> new double[]{16 - tx, 16 - ty, 16 - fx, 16 - fy};
             case "south" -> new double[]{fx, 16 - ty, tx, 16 - fy};
@@ -210,8 +312,13 @@ public final class JavaModelToGeometryConverter {
         };
     }
 
-    private static JsonObject convertFaceUV(double[] uv, boolean flipUpDown, double scaleU, double scaleV,
-                                            double offU, double offV, int rotation) {
+    private static JsonObject convertFaceUV(double[] uv,
+                                            boolean flipUpDown,
+                                            double scaleU,
+                                            double scaleV,
+                                            double offU,
+                                            double offV,
+                                            int rotation) {
         double u1 = uv[0] * scaleU + offU;
         double v1 = uv[1] * scaleV + offV;
         double u2 = uv[2] * scaleU + offU;
@@ -219,6 +326,7 @@ public final class JavaModelToGeometryConverter {
 
         JsonArray uvArr = new JsonArray();
         JsonArray sizeArr = new JsonArray();
+
         if (flipUpDown) {
             uvArr.add(round4(u2));
             uvArr.add(round4(v2));
@@ -234,27 +342,46 @@ public final class JavaModelToGeometryConverter {
         JsonObject face = new JsonObject();
         face.add("uv", uvArr);
         face.add("uv_size", sizeArr);
-        if (rotation != 0) face.addProperty("uv_rotation", rotation);
+
+        if (rotation != 0) {
+            face.addProperty("uv_rotation", rotation);
+        }
+
         return face;
     }
 
     private static JsonArray toArray(double x, double y, double z) {
         JsonArray arr = new JsonArray();
+
         arr.add(round4(x));
         arr.add(round4(y));
         arr.add(round4(z));
+
         return arr;
     }
 
-    public static final String ROOT_BONE = "bone";
-
-    private static JsonObject bone(String name, String parent, boolean binding, JsonArray cubes) {
+    private static JsonObject bone(String name, String parent,
+                                   boolean binding, JsonArray cubes) {
         JsonObject b = new JsonObject();
         b.addProperty("name", name);
-        if (parent != null) b.addProperty("parent", parent);
-        if (binding) b.addProperty("binding", "c.item_slot == 'head' ? 'head' : q.item_slot_to_bone_name(c.item_slot)");
-        b.add("pivot", toArray(0, 8, 0));
-        if (cubes != null) b.add("cubes", cubes);
+
+        if (parent != null) {
+            b.addProperty("parent", parent);
+        }
+
+        if (binding) {
+            b.addProperty(
+                    "binding",
+                    "c.item_slot == 'head' ? 'head' : q.item_slot_to_bone_name(c.item_slot)"
+            );
+        }
+
+        b.add("pivot", toArray(0, 0, 0));
+
+        if (cubes != null) {
+            b.add("cubes", cubes);
+        }
+
         return b;
     }
 

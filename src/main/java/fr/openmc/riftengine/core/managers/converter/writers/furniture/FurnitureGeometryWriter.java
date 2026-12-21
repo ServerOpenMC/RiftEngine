@@ -31,7 +31,8 @@ public class FurnitureGeometryWriter extends PackWriter {
                 continue;
             }
 
-            JsonObject geometry = JavaModelToGeometryConverter.convert(model, furniture.geometryId(), false, atlas);
+            JsonObject geometry = JavaModelToGeometryConverter.convert(
+                    model, furniture.geometryId() + "_furniture", false, atlas);
             if (geometry == null) {
                 RiftLog.FURNITURE_GEO_CONVERT.send(furniture.namespacedId());
                 continue;

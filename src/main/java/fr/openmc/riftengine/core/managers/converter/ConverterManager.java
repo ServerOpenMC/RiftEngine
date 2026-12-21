@@ -19,7 +19,8 @@ import fr.openmc.riftengine.core.managers.converter.writers.blocks.model.BlockMo
 import fr.openmc.riftengine.core.managers.converter.writers.blocks.model.BlockModelAttachableWriter;
 import fr.openmc.riftengine.core.managers.converter.writers.blocks.model.BlockModelGeometryWriter;
 import fr.openmc.riftengine.core.managers.converter.writers.blocks.model.TerrainTextureWriter;
-import fr.openmc.riftengine.core.managers.converter.writers.furniture.FurnitureEntityWriter;
+import fr.openmc.riftengine.core.managers.converter.writers.furniture.FurnitureAnimationWriter;
+import fr.openmc.riftengine.core.managers.converter.writers.furniture.FurnitureAttachableWriter;
 import fr.openmc.riftengine.core.managers.converter.writers.furniture.FurnitureGeometryWriter;
 import fr.openmc.riftengine.core.managers.converter.writers.furniture.FurnitureTextureWriter;
 import fr.openmc.riftengine.core.managers.converter.writers.glyph.chestgui.ChestGuiTextureWriter;
@@ -137,7 +138,7 @@ public class ConverterManager {
 
             register("Textures des items", new ItemsTextureJsonWriter(items, itemResolver));
             register("Fichiers de textures des items", new ItemsTextureWriter(items, itemResolver));
-            register("Mappings des items", new ItemsMappingWriter(items, itemResolver));
+            register("Mappings des items", new ItemsMappingWriter(items, itemResolver, furnitures));
 
             register("Textures des armures", new CustomArmorTextureWriter(items));
             register("Génération des attachables pour les armures", new CustomArmorAttachableWriter(items, itemResolver));
@@ -168,7 +169,8 @@ public class ConverterManager {
 
             register("Génération des textures pour les furnitures", new FurnitureTextureWriter(furnitures));
             register("Génération des géométries pour les furnitures", new FurnitureGeometryWriter(furnitures));
-            register("Génération des entités pour les furnitures", new FurnitureEntityWriter(furnitures));
+            register("Génération des animations pour les furnitures", new FurnitureAnimationWriter(furnitures));
+            register("Génération des attachables pour les furnitures", new FurnitureAttachableWriter(furnitures, itemResolver));
 
         } catch (Exception e) {
             throw new RuntimeException("Erreur lors d'initialisation du ConverterManager", e);
