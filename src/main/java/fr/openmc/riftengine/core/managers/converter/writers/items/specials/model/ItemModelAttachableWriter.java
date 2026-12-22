@@ -7,6 +7,7 @@ import fr.openmc.riftengine.api.scanner.items.entry.ItemModel;
 import fr.openmc.riftengine.core.managers.converter.writers.PackWriter;
 import fr.openmc.riftengine.core.resolvers.items.ItemResourceResolver;
 import fr.openmc.riftengine.core.resolvers.items.ResolvedItemResource;
+import fr.openmc.riftengine.core.utils.VersionFile;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,7 +24,7 @@ public class ItemModelAttachableWriter extends PackWriter {
 
     private static final String RENDER_CONTROLLER = """
             {
-              "format_version": "1.10.0",
+              "format_version": "<version>",
               "render_controllers": {
                 "controller.render.riftengine": {
                   "geometry": "Geometry.default",
@@ -36,7 +37,7 @@ public class ItemModelAttachableWriter extends PackWriter {
 
     private static final String TEMPLATE_ATTACHABLE = """
             {
-                "format_version": "1.21.50",
+                "format_version": "<version>",
                 "minecraft:attachable": {
                     "description": {
                         "identifier": "<identifier>",
@@ -86,7 +87,7 @@ public class ItemModelAttachableWriter extends PackWriter {
         writeJsonFile(
                 bedrockRootPath.resolve("render_controllers")
                         .resolve("riftengine.render_controllers.json"),
-                JsonUtils.parseJson(RENDER_CONTROLLER)
+                JsonUtils.parseJson(RENDER_CONTROLLER.replace("<version>", VersionFile.RENDER_CONTROLLER.getVersion()))
         );
 
         for (ItemEntry item : items) {
@@ -106,6 +107,7 @@ public class ItemModelAttachableWriter extends PackWriter {
             if (model.texturesPath(javaRootPath).isEmpty()) continue;
 
             JsonObject root = JsonUtils.parseJson(TEMPLATE_ATTACHABLE
+                    .replace("<version>", VersionFile.ATTACHABLE.getVersion())
                     .replace("<identifier>", "geyser_custom:" + bedrockIdentifier)
                     .replace("<texture>", model.toBedrockAtlasPath())
                     .replace("<geometry>", model.toBedrockGeometryId())

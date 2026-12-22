@@ -10,6 +10,7 @@ import fr.openmc.riftengine.core.managers.converter.writers.PackWriter;
 import fr.openmc.riftengine.core.resolvers.items.ItemResourceResolver;
 import fr.openmc.riftengine.core.resolvers.items.ResolvedItemResource;
 import fr.openmc.riftengine.core.utils.PathUtils;
+import fr.openmc.riftengine.core.utils.VersionFile;
 import org.bukkit.Material;
 
 import java.nio.file.Files;
@@ -34,7 +35,7 @@ public class ItemsMappingWriter extends PackWriter {
     @Override
     public void write(Path bedrockRootPath, Path javaRootPath) throws Exception {
         JsonObject root = new JsonObject();
-        root.addProperty("format_version", 2);
+        root.addProperty("format_version", VersionFile.ITEM_MAPPING.getVersion());
 
         Map<String, JsonArray> byMaterial = new HashMap<>();
 

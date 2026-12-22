@@ -4,6 +4,7 @@ package fr.openmc.riftengine.core.utils.model;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import fr.openmc.riftengine.core.utils.VersionFile;
 
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -99,7 +100,7 @@ public final class JavaModelToGeometryConverter {
         geoArray.add(geoEntry);
 
         JsonObject root = new JsonObject();
-        root.addProperty("format_version", "1.21.0");
+        root.addProperty("format_version", VersionFile.GEOMETRY.getVersion());
         root.add("minecraft:geometry", geoArray);
 
         return root;

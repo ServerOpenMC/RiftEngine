@@ -7,6 +7,7 @@ import fr.openmc.riftengine.api.scanner.items.ItemEntry;
 import fr.openmc.riftengine.api.scanner.items.entry.behaviours.furniture.FurnitureEntityType;
 import fr.openmc.riftengine.core.managers.converter.writers.PackWriter;
 import fr.openmc.riftengine.core.resolvers.items.ItemResourceResolver;
+import fr.openmc.riftengine.core.utils.VersionFile;
 
 import java.nio.file.Path;
 import java.util.Map;
@@ -81,7 +82,7 @@ public class FurnitureAttachableWriter extends PackWriter {
         attachable.add("description", description);
 
         JsonObject root = new JsonObject();
-        root.addProperty("format_version", "1.21.50");
+        root.addProperty("format_version", VersionFile.ATTACHABLE.getVersion());
         root.add("minecraft:attachable", attachable);
 
         writeJsonFile(bedrockRootPath.resolve("attachables").resolve(id + ".json"), root);

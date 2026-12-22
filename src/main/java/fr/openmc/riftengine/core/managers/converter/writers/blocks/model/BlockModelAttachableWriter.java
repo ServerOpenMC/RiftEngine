@@ -6,6 +6,7 @@ import fr.openmc.riftengine.api.scanner.items.ItemEntry;
 import fr.openmc.riftengine.api.scanner.items.entry.behaviours.block.BlocksBehaviour;
 import fr.openmc.riftengine.core.managers.converter.writers.PackWriter;
 import fr.openmc.riftengine.core.utils.BlockGeometryUtils;
+import fr.openmc.riftengine.core.utils.VersionFile;
 
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -15,7 +16,7 @@ import java.util.Set;
 public class BlockModelAttachableWriter extends PackWriter {
     private static final String TEMPLATE_ATTACHABLE = """
             {
-                "format_version": "1.21.50",
+                "format_version": "<version>",
                 "minecraft:attachable": {
                     "description": {
                         "identifier": "<identifier>",
@@ -87,6 +88,7 @@ public class BlockModelAttachableWriter extends PackWriter {
 
             JsonObject root = JsonUtils.parseJson(
                     TEMPLATE_ATTACHABLE
+                            .replace("<version>", VersionFile.ATTACHABLE.getVersion())
                             .replace("<identifier>", "geyser_custom:" + item.getKey())
                             .replace("<texture>", "textures/" + item.getNamespace()
                                     + "/atlas/" + item.getKey())

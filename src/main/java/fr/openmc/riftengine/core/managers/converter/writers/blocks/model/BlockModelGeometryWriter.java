@@ -11,6 +11,7 @@ import fr.openmc.riftengine.core.resolvers.items.ItemResourceResolver;
 import fr.openmc.riftengine.core.resolvers.items.ResolvedItemResource;
 import fr.openmc.riftengine.core.utils.BlockGeometryUtils;
 import fr.openmc.riftengine.core.utils.ImageUtils;
+import fr.openmc.riftengine.core.utils.VersionFile;
 import fr.openmc.riftengine.core.utils.model.ModelTextureAtlas;
 
 import javax.imageio.ImageIO;
@@ -26,7 +27,7 @@ import java.util.Set;
 public class BlockModelGeometryWriter extends PackWriter {
     private static final String TEMPLATE_BLOCK_GEOMETRY = """
             {
-                "format_version": "1.21.0",
+                "format_version": "<version>",
                 "minecraft:geometry": [
                     {
                         "description": {
@@ -80,7 +81,7 @@ public class BlockModelGeometryWriter extends PackWriter {
 
     private static final String TEMPLATE_CROSS_GEOMETRY = """
             {
-                "format_version": "1.21.0",
+                "format_version": "<version>",
                 "minecraft:geometry": [
                     {
                         "description": {
@@ -191,12 +192,6 @@ public class BlockModelGeometryWriter extends PackWriter {
 
         if (atlas == null) return;
 
-        JsonObject geometry = createBlockGeometry(
-                geometryId,
-                atlas,
-                faceTextures
-        );
-
         writeJsonFile(geometryPath(bedrockRootPath, item),
                 createBlockGeometry(geometryId, atlas, faceTextures));
 
@@ -220,6 +215,7 @@ public class BlockModelGeometryWriter extends PackWriter {
                 + item.getKey().replace('/', '.');
 
         String json = TEMPLATE_CROSS_GEOMETRY
+                .replace("<version>", VersionFile.GEOMETRY.getVersion())
                 .replace("<geometry>", geometryId)
                 .replace("<texture_width>", String.valueOf(image.getWidth()))
                 .replace("<texture_height>", String.valueOf(image.getHeight()));
@@ -255,6 +251,7 @@ public class BlockModelGeometryWriter extends PackWriter {
             Map<String, String> faceTextures
     ) {
         String json = TEMPLATE_BLOCK_GEOMETRY
+                .replace("<version>", VersionFile.GEOMETRY.getVersion())
                 .replace("<geometry>", geometryId)
                 .replace("<texture_width>", String.valueOf(atlas.width()))
                 .replace("<texture_height>", String.valueOf(atlas.height()));

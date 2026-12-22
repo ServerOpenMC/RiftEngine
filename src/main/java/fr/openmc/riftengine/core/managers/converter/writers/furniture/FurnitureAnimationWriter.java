@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import fr.openmc.riftengine.api.scanner.furniture.FurnitureEntry;
 import fr.openmc.riftengine.core.managers.converter.writers.PackWriter;
+import fr.openmc.riftengine.core.utils.VersionFile;
 import fr.openmc.riftengine.core.utils.model.JavaModelToGeometryConverter;
 
 import java.nio.file.Path;
@@ -40,7 +41,7 @@ public class FurnitureAnimationWriter extends PackWriter {
         animations.add("animation.riftengine.furniture_rotation", rotation);
 
         JsonObject root = new JsonObject();
-        root.addProperty("format_version", "1.8.0");
+        root.addProperty("format_version", VersionFile.ANIMATION.getVersion());
         root.add("animations", animations);
 
         writeJsonFile(

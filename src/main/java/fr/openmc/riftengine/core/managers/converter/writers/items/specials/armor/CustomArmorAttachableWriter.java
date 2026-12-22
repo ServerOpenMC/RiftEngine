@@ -10,6 +10,7 @@ import fr.openmc.riftengine.core.RiftLog;
 import fr.openmc.riftengine.core.managers.converter.writers.PackWriter;
 import fr.openmc.riftengine.core.resolvers.items.ItemResourceResolver;
 import fr.openmc.riftengine.core.resolvers.items.ResolvedItemResource;
+import fr.openmc.riftengine.core.utils.VersionFile;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -26,7 +27,7 @@ public class CustomArmorAttachableWriter extends PackWriter {
 
     private final String TEMPLATE_ATTACHABLE = """
             {
-                "format_version": "1.8.0",
+                "format_version": "<version>",
                 "minecraft:attachable": {
                     "description": {
                         "identifier": "<identifier>",
@@ -80,6 +81,7 @@ public class CustomArmorAttachableWriter extends PackWriter {
             if (bedrockIdentifier == null) continue;
 
             JsonObject root = JsonUtils.parseJson(TEMPLATE_ATTACHABLE
+                    .replace("<version>", VersionFile.ATTACHABLE.getVersion())
                     .replace("<identifier>", "geyser_custom:" + bedrockIdentifier)
                     .replace("<textures>", "textures/" + type.selectLayer(
                             entry.layer1Path(), entry.layer2Path()

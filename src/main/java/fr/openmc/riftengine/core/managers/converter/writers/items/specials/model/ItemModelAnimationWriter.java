@@ -7,6 +7,7 @@ import fr.openmc.riftengine.api.scanner.items.ItemEntry;
 import fr.openmc.riftengine.api.scanner.items.entry.ItemModel;
 import fr.openmc.riftengine.api.utils.IdentifierUtils;
 import fr.openmc.riftengine.core.managers.converter.writers.PackWriter;
+import fr.openmc.riftengine.core.utils.VersionFile;
 import fr.openmc.riftengine.core.utils.model.JavaModelToGeometryConverter;
 
 import java.nio.file.Path;
@@ -60,7 +61,7 @@ public class ItemModelAnimationWriter extends PackWriter {
             animations.add(id + ".disable", disableAnimation());
 
             JsonObject root = new JsonObject();
-            root.addProperty("format_version", "1.8.0");
+            root.addProperty("format_version", VersionFile.ANIMATION.getVersion());
             root.add("animations", animations);
 
             this.writeJsonFile(bedrockRootPath.resolve(model.toBedrockAnimationPath()), root);

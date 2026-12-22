@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import fr.openmc.core.OMCRegistry;
 import fr.openmc.riftengine.api.scanner.sounds.SoundEntry;
 import fr.openmc.riftengine.core.managers.converter.writers.PackWriter;
+import fr.openmc.riftengine.core.utils.VersionFile;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -36,7 +37,7 @@ public class SoundsDefinitionsJsonWriter extends PackWriter {
         }
 
         JsonObject root = new JsonObject();
-        root.addProperty("format_version", "1.21.50");
+        root.addProperty("format_version", VersionFile.SOUND_DEFINITION.getVersion());
         root.add("sound_definitions", definitions);
 
         Path outputFile = bedrockRootPath.resolve(OUTPUT_FILE);

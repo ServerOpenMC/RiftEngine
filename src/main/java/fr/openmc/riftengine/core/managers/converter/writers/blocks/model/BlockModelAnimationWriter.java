@@ -6,6 +6,7 @@ import fr.openmc.riftengine.api.scanner.items.ItemEntry;
 import fr.openmc.riftengine.api.scanner.items.entry.behaviours.block.BlocksBehaviour;
 import fr.openmc.riftengine.core.managers.converter.writers.PackWriter;
 import fr.openmc.riftengine.core.utils.BlockGeometryUtils;
+import fr.openmc.riftengine.core.utils.VersionFile;
 
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -15,7 +16,7 @@ import java.util.Set;
 public class BlockModelAnimationWriter extends PackWriter {
     private static final String TEMPLATE_BLOCK_ANIMATION = """
     {
-        "format_version": "1.8.0",
+        "format_version": "<version>",
         "animations": {
             "<animation>.third_person": {
                 "loop": true,
@@ -59,7 +60,7 @@ public class BlockModelAnimationWriter extends PackWriter {
 
     private static final String TEMPLATE_CROSS_ANIMATION = """
     {
-        "format_version": "1.8.0",
+        "format_version": "<version>",
         "animations": {
             "<animation>.third_person": {
                 "loop": true,
@@ -113,7 +114,9 @@ public class BlockModelAnimationWriter extends PackWriter {
                     ? TEMPLATE_CROSS_ANIMATION
                     : TEMPLATE_BLOCK_ANIMATION;
 
-            String json = template.replace("<animation>", animationId);
+            String json = template
+                    .replace("<version>", VersionFile.ANIMATION.getVersion())
+                    .replace("<animation>", animationId);
 
             JsonObject root = JsonUtils.parseJson(json);
             if (root == null) continue;

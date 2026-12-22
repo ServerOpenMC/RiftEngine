@@ -14,6 +14,7 @@ import fr.openmc.riftengine.core.resolvers.items.ItemResourceResolver;
 import fr.openmc.riftengine.core.resolvers.items.ResolvedItemResource;
 import fr.openmc.riftengine.core.utils.BlockGeometryUtils;
 import fr.openmc.riftengine.core.utils.PathUtils;
+import fr.openmc.riftengine.core.utils.VersionFile;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,7 +38,7 @@ public class BlocksMappingWriter extends PackWriter {
     @Override
     public void write(Path bedrockRootPath, Path javaRootPath) throws Exception {
         JsonObject root = new JsonObject();
-        root.addProperty("format_version", 1);
+        root.addProperty("format_version", VersionFile.BLOCK_MAPPING.getVersion());
 
         Map<String, JsonObject> blockStatesByBlock = new HashMap<>();
 
