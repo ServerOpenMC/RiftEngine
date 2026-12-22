@@ -44,18 +44,12 @@ public class BlockModelAnimationWriter extends PackWriter {
                 "loop": true,
                 "bones": {
                     "bone": {
-                        "rotation": [40, -60, 0],
-                        "position": [-16, 17, 16],
+                        "rotation": [177.75, 5.48, -177.51],
+                        "position": [-16.98, 16.71, 14.89],
                         "scale": 0.6
                     },
-                    "bone_x": {
-                        "rotation": [-35, 0, 0]
-                    },
-                    "bone_y": {
-                        "rotation": [0, 0, 5]
-                    },
                     "bone_z": {
-                        "rotation": [0, 70, 0]
+                        "rotation": [0, 47.5, 0]
                     }
                 }
             }
@@ -82,7 +76,11 @@ public class BlockModelAnimationWriter extends PackWriter {
             "<animation>.first_person_off": {
                 "loop": true,
                 "bones": {
-                    "bone": { "rotation": [0, 45, 0], "position": [-16, 17, 16], "scale": 0.7 }
+                    "bone": {
+                        "rotation": [-2.9, 27.19, 6.44],
+                        "position": [-20.21, 18.2, 17.6],
+                        "scale": 0.7
+                    }
                 }
             }
         }

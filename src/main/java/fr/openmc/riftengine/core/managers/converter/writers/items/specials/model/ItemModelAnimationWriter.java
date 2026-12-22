@@ -52,11 +52,11 @@ public class ItemModelAnimationWriter extends PackWriter {
 
             String id = model.toBedrockAnimationId();
             JsonObject animations = new JsonObject();
-            animations.add(id + ".thirdperson_main_hand", handAnimation(display, "thirdperson_righthand", false, true));
-            animations.add(id + ".thirdperson_off_hand", handAnimation(display, "thirdperson_lefthand", false, true));
+            animations.add(id + ".thirdperson_main_hand", handAnimation(display, "thirdperson_righthand", false));
+            animations.add(id + ".thirdperson_off_hand", handAnimation(display, "thirdperson_lefthand", false));
             animations.add(id + ".head", headAnimation(display));
-            animations.add(id + ".firstperson_main_hand", handAnimation(display, "firstperson_righthand", true, true));
-            animations.add(id + ".firstperson_off_hand", handAnimation(display, "firstperson_lefthand", true, false));
+            animations.add(id + ".firstperson_main_hand", handAnimation(display, "firstperson_righthand", true));
+            animations.add(id + ".firstperson_off_hand", handAnimation(display, "firstperson_lefthand", true));
             animations.add(id + ".disable", disableAnimation());
 
             JsonObject root = new JsonObject();
@@ -67,15 +67,25 @@ public class ItemModelAnimationWriter extends PackWriter {
         }
     }
 
-    private JsonObject handAnimation(JsonObject display, String slot, boolean firstPerson, boolean negateX) {
-        double[] rot = vec(display, slot, "rotation");
-        double[] pos = vec(display, slot, "translation");
-        double[] scl = vec(display, slot, "scale");
+    private JsonObject handAnimation(JsonObject display, String slot, boolean firstPerson) {
+        boolean left = slot.endsWith("lefthand");
+
+        String source = left && !display.has(slot) ? slot.replace("lefthand", "righthand") : slot;
+
+        double[] rot = vec(display, source, "rotation");
+        double[] pos = vec(display, source, "translation");
+        double[] scl = vec(display, source, "scale");
+
+        if (left && rot != null) rot = new double[]{rot[0], -rot[1], -rot[2]};
+        if (left && pos != null) pos = new double[]{-pos[0], pos[1], pos[2]};
 
         JsonObject bones = new JsonObject();
-
         JsonObject root = new JsonObject();
-        if (firstPerson) {
+        if (firstPerson && left) {
+            root.add("rotation", array(177.75, 5.48, -177.51));
+            root.add("position", array(-22.28, 17.08, 23.12));
+            root.addProperty("scale", FIRST_PERSON_ROOT_SCALE);
+        } else if (firstPerson) {
             root.add("rotation", array(90, 60, -40));
             root.add("position", array(4, 10, 4));
             root.addProperty("scale", FIRST_PERSON_ROOT_SCALE);
@@ -93,10 +103,7 @@ public class ItemModelAnimationWriter extends PackWriter {
         }
         if (pos != null) {
             double k = firstPerson ? 1.0 / FIRST_PERSON_ROOT_SCALE : 1.0;
-            x.add("position", array(
-                    (negateX ? -pos[0] : pos[0]) * k,
-                    pos[1] * k,
-                    (firstPerson ? -pos[2] : pos[2]) * k));
+            x.add("position", array(-pos[0] * k, pos[1] * k, (firstPerson ? -pos[2] : pos[2]) * k));
         }
         if (scl != null) x.add("scale", array(scl[0], scl[1], scl[2]));
         if (x.size() > 0) bones.add(ROOT + "_x", x);
