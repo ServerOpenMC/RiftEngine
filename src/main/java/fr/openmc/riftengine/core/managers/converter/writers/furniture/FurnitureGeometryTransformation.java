@@ -89,7 +89,7 @@ public final class FurnitureGeometryTransformation {
                 ms.x() * s, ms.y() * s, ms.z() * s);
     }
 
-    public static void applyItemFrame(JsonObject geometryRoot, JsonObject modelDisplay) {
+    public static void applyItemFrame(JsonObject geometryRoot, JsonObject modelDisplay, boolean ceiling) {
         JsonObject geometry = geometryRoot.getAsJsonArray("minecraft:geometry")
                 .get(0).getAsJsonObject();
 
@@ -99,7 +99,7 @@ public final class FurnitureGeometryTransformation {
         Vec3 mr = displayVec(fixed, "rotation", Vec3.ZERO);
 
         Quaternionf q = new Quaternionf()
-                .rotationX((float) -Math.PI / 2)
+                .rotationX((float) (ceiling ? Math.PI / 2 : -Math.PI / 2))
                 .rotateY((float) Math.PI);
 
         Vector3f moved = q.transform(new Vector3f(
@@ -113,7 +113,28 @@ public final class FurnitureGeometryTransformation {
                 (float) Math.toRadians(mr.z())));
 
         place(geometry, geometry.getAsJsonArray("bones"), q,
-                moved.x, moved.y, -moved.z,
+                moved.x, moved.y + (ceiling ? 16 : 0), -moved.z,
+                ms.x() * 0.5, ms.y() * 0.5, ms.z() * 0.5);
+    }
+
+    public static void applyWallItemFrame(JsonObject geometryRoot, JsonObject modelDisplay) {
+        JsonObject geometry = geometryRoot.getAsJsonArray("minecraft:geometry")
+                .get(0).getAsJsonObject();
+
+        JsonObject fixed = getDisplayMode(modelDisplay, ItemDisplayMode.FIXED);
+        Vec3 ms = displayVec(fixed, "scale", Vec3.ONE);
+        Vec3 mt = displayVec(fixed, "translation", Vec3.ZERO);
+        Vec3 mr = displayVec(fixed, "rotation", Vec3.ZERO);
+
+        Quaternionf q = new Quaternionf().rotationY((float) Math.PI);
+        Vector3f moved = q.transform(new Vector3f(
+                (float) (mt.x() * 0.5), (float) (mt.y() * 0.5), (float) (mt.z() * 0.5)));
+        q.rotateXYZ((float) Math.toRadians(mr.x()),
+                (float) Math.toRadians(mr.y()),
+                (float) Math.toRadians(mr.z()));
+
+        place(geometry, geometry.getAsJsonArray("bones"), q,
+                moved.x, moved.y + 8, -moved.z + 7,
                 ms.x() * 0.5, ms.y() * 0.5, ms.z() * 0.5);
     }
 

@@ -43,8 +43,23 @@ public class FurnitureGeometryWriter extends PackWriter {
             switch (furniture.behaviour().entity()) {
                 case ARMOR_STAND -> FurnitureGeometryTransformation.applyArmorStand(
                         geometry, modelDisplay, furniture.behaviour().small());
-                case ITEM_FRAME -> FurnitureGeometryTransformation.applyItemFrame(
-                        geometry, modelDisplay);
+                case ITEM_FRAME -> {
+                    // Mur
+                    JsonObject wall = JavaModelToGeometryConverter.convert(
+                            model, furniture.geometryId() + "_wall", false, atlas);
+                    FurnitureGeometryTransformation.applyWallItemFrame(wall, modelDisplay);
+
+                    Path wallPath = furniture.geometryPath(bedrockRootPath);
+                    writeJsonFile(wallPath.resolveSibling("wall_" + wallPath.getFileName()), wall);
+
+                    // plafond
+                    JsonObject ceiling = JavaModelToGeometryConverter.convert(
+                            model, furniture.geometryId() + "_ceiling", false, atlas);
+                    FurnitureGeometryTransformation.applyItemFrame(ceiling, modelDisplay, true);
+
+                    Path path = furniture.geometryPath(bedrockRootPath);
+                    writeJsonFile(path.resolveSibling("ceiling_" + path.getFileName()), ceiling);
+                }
                 default -> FurnitureGeometryTransformation.applyTransformation(
                         geometry, furniture.behaviour().transformation(), modelDisplay);
             }

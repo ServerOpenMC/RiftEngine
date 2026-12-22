@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import fr.openmc.riftengine.api.scanner.furniture.FurnitureEntry;
 import fr.openmc.riftengine.api.scanner.items.ItemEntry;
+import fr.openmc.riftengine.api.scanner.items.entry.behaviours.furniture.FurnitureEntityType;
 import fr.openmc.riftengine.core.RiftPlugin;
 import fr.openmc.riftengine.core.managers.converter.writers.PackWriter;
 import fr.openmc.riftengine.core.resolvers.items.ItemResourceResolver;
@@ -84,7 +85,11 @@ public class ItemsMappingWriter extends PackWriter {
             ItemEntry item = furniture.item();
             String id = resolver.resolveBedrockIdentifier(item);
 
-            for (String variant : new String[]{"floor", "wall"}) {
+            String[] variants = furniture.behaviour().entity() == FurnitureEntityType.ITEM_FRAME
+                    ? new String[]{"floor", "wall", "ceiling"}
+                    : new String[]{"floor", "wall"};
+
+            for (String variant : variants) {
                 JsonObject def = new JsonObject();
                 def.addProperty("type", "definition");
                 def.addProperty("model", "riftengine:furniture_" + variant + "/"

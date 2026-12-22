@@ -66,7 +66,6 @@ public final class FurnitureManager implements Listener {
     }
 
     public void stop() {
-        // Réaffiche les cadres cachés
         for (UUID sourceUUID : standByDisplay.keySet()) {
             if (Bukkit.getEntity(sourceUUID) instanceof ItemFrame frame) {
                 for (Player player : Bukkit.getOnlinePlayers()) {
@@ -87,9 +86,11 @@ public final class FurnitureManager implements Listener {
     public void onAdd(EntityAddToWorldEvent event) {
         Entity entity = event.getEntity();
 
-        if (entity instanceof ItemDisplay || entity instanceof ItemFrame) {
-            Bukkit.getScheduler().runTask(
-                    RiftPlugin.getInstance(), () -> createFurniture(entity));
+        if (entity instanceof ItemDisplay || entity instanceof ItemFrame
+                || (entity instanceof ArmorStand
+                && entity.getPersistentDataContainer().has(IA_FURNITURE, PersistentDataType.STRING))) {
+            Bukkit.getScheduler().runTaskLater(
+                    RiftPlugin.getInstance(), () -> createFurniture(entity), 2L);
         } else if (entity instanceof ArmorStand stand
                 && stand.getPersistentDataContainer().has(FURNITURE_KEY, PersistentDataType.STRING)
                 && !furnitureByStand.containsKey(stand.getUniqueId())) {
@@ -100,7 +101,12 @@ public final class FurnitureManager implements Listener {
     @EventHandler
     public void onRemove(EntityRemoveFromWorldEvent event) {
         UUID standUUID = standByDisplay.remove(event.getEntity().getUniqueId());
-        if (standUUID != null) removeFurniture(standUUID);
+        if (standUUID == null) return;
+
+        RiftPlugin plugin = RiftPlugin.getInstance();
+        if (!plugin.isEnabled()) return;
+
+        Bukkit.getScheduler().runTask(plugin, () -> removeFurniture(standUUID));
     }
 
     @EventHandler
@@ -129,13 +135,7 @@ public final class FurnitureManager implements Listener {
             if (!stand.isValid() || !player.isOnline()
                     || id == null || !furnituresId.contains(id)) return;
 
-            ItemStack helmet = stand.getEquipment().getHelmet();
-            if (helmet == null || helmet.isEmpty()) return;
-
-            ItemStack fake = helmet.clone();
-            fake.editMeta(meta -> meta.setItemModel(new NamespacedKey(
-                    "riftengine", "furniture_floor/" + id.replace(':', '/'))));
-            player.sendEquipmentChange(stand, EquipmentSlot.HEAD, fake);
+            player.sendEquipmentChange(stand, EquipmentSlot.HEAD, ItemStack.empty());
         }, 2L);
     }
 
@@ -155,10 +155,35 @@ public final class FurnitureManager implements Listener {
             String face = source.getPersistentDataContainer()
                     .get(IA_FACE, PersistentDataType.STRING);
             if (face != null && WALL_FACES.contains(face)) variant = "wall";
-        } else if (source instanceof ItemFrame frame && frame.getFacing() == BlockFace.UP) {
+        } else if (source instanceof ItemFrame frame) {
+            BlockFace facing = frame.getFacing();
+            float rotation = frame.getRotation().ordinal() * 45f;
+
             helmet = frame.getItem().clone();
+            location.setX(location.getBlockX() + 0.5);
             location.setY(location.getBlockY());
-            location.setYaw(frame.getRotation().ordinal() * 45f);
+            location.setZ(location.getBlockZ() + 0.5);
+            location.setPitch(0);
+
+            if (facing == BlockFace.UP) {
+                location.setYaw(rotation);
+            } else if (facing == BlockFace.DOWN) {
+                variant = "ceiling";
+                location.setYaw(-rotation);
+            } else {
+                variant = "wall";
+                location.setYaw(switch (facing) {
+                    case WEST -> 90f;
+                    case NORTH -> 180f;
+                    case EAST -> -90f;
+                    default -> 0f;
+                });
+            }
+        } else if (source instanceof ArmorStand original) {
+            ItemStack item = original.getEquipment().getHelmet();
+            if (item == null || item.isEmpty()) return;
+
+            helmet = item.clone();
             location.setPitch(0);
         } else {
             return;
