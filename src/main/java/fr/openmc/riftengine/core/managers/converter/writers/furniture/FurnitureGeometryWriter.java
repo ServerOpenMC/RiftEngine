@@ -44,6 +44,9 @@ public class FurnitureGeometryWriter extends PackWriter {
                 case ARMOR_STAND -> FurnitureGeometryTransformation.applyArmorStand(
                         geometry, modelDisplay, furniture.behaviour().small());
                 case ITEM_FRAME -> {
+                    // Sol
+                    FurnitureGeometryTransformation.applyItemFrame(geometry, modelDisplay, false);
+
                     // Mur
                     JsonObject wall = JavaModelToGeometryConverter.convert(
                             model, furniture.geometryId() + "_wall", false, atlas);

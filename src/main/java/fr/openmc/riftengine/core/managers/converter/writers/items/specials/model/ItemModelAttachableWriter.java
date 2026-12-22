@@ -21,14 +21,28 @@ public class ItemModelAttachableWriter extends PackWriter {
         this.resolver = resolver;
     }
 
-    private final String TEMPLATE_ATTACHABLE = """
+    private static final String RENDER_CONTROLLER = """
+            {
+              "format_version": "1.10.0",
+              "render_controllers": {
+                "controller.render.riftengine": {
+                  "geometry": "Geometry.default",
+                  "materials": [{"*": "Material.default"}, {"glass": "Material.glass"}],
+                  "textures": ["Texture.default"]
+                }
+              }
+            }
+            """;
+
+    private static final String TEMPLATE_ATTACHABLE = """
             {
                 "format_version": "1.21.50",
                 "minecraft:attachable": {
                     "description": {
                         "identifier": "<identifier>",
                         "materials": {
-                            "default": "<material>",
+                            "default": "entity_alphatest",
+                            "glass": "entity_alphablend",
                             "enchanted": "entity_alphatest_glint"
                         },
                         "textures": {
@@ -61,51 +75,47 @@ public class ItemModelAttachableWriter extends PackWriter {
                             "firstperson_off_hand": "<animation>.firstperson_off_hand",
                             "firstperson_head": "<animation>.disable"
                         },
-                        "render_controllers": ["controller.render.item_default"]
+                        "render_controllers": ["controller.render.riftengine"]
                     }
                 }
             }
             """;
 
-
-
     @Override
     public void write(Path bedrockRootPath, Path javaRootPath) throws Exception {
+        writeJsonFile(
+                bedrockRootPath.resolve("render_controllers")
+                        .resolve("riftengine.render_controllers.json"),
+                JsonUtils.parseJson(RENDER_CONTROLLER)
+        );
+
         for (ItemEntry item : items) {
             if (!item.getModel().hasModel()) continue;
 
             List<ResolvedItemResource> resolvedItems = resolver.resolve(javaRootPath, item);
 
-            String bedrockIdentifier;
-            if (resolvedItems.isEmpty()) {
-                bedrockIdentifier = resolver.resolveBedrockIdentifier(item, ItemEntry.DEFAULT_STATE);
-            } else {
-                bedrockIdentifier = resolvedItems.getFirst().bedrockIdentifier();
-            }
+            String bedrockIdentifier = resolvedItems.isEmpty()
+                    ? resolver.resolveBedrockIdentifier(item, ItemEntry.DEFAULT_STATE)
+                    : resolvedItems.getFirst().bedrockIdentifier();
 
             if (bedrockIdentifier == null) continue;
 
             ItemModel model = item.getModel();
             if (model.modelId().startsWith("minecraft:")) continue;
-
             if (!Files.exists(bedrockRootPath.resolve(model.toBedrockModelPath()))) continue;
-
-            List<String> textures = model.texturesPath(javaRootPath);
-
-            if (textures.isEmpty()) continue;
+            if (model.texturesPath(javaRootPath).isEmpty()) continue;
 
             JsonObject root = JsonUtils.parseJson(TEMPLATE_ATTACHABLE
                     .replace("<identifier>", "geyser_custom:" + bedrockIdentifier)
-                    .replace("<material>", "entity_alphablend")
                     .replace("<texture>", model.toBedrockAtlasPath())
                     .replace("<geometry>", model.toBedrockGeometryId())
                     .replace("<animation>", model.toBedrockAnimationId())
             );
 
-            Path outputFile = bedrockRootPath
-                    .resolve("attachables")
-                    .resolve(bedrockIdentifier + ".json");
-            this.writeJsonFile(outputFile, root);
+            writeJsonFile(
+                    bedrockRootPath.resolve("attachables").resolve(bedrockIdentifier + ".json"),
+                    root
+            );
         }
     }
 }

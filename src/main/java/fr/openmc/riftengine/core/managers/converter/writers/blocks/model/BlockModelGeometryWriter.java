@@ -139,6 +139,7 @@ public class BlockModelGeometryWriter extends PackWriter {
         Set<String> modelCreated = new HashSet<>();
 
         for (ItemEntry item : items) {
+            if (BlockGeometryUtils.usesItemModel(javaRootPath, item)) continue;
             if (!(item.getBehaviour() instanceof BlocksBehaviour)) continue;
 
             String modelId = item.namespacedId();

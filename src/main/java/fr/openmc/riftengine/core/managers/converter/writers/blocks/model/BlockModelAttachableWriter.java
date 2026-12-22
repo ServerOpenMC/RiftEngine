@@ -5,6 +5,7 @@ import fr.openmc.core.utils.JsonUtils;
 import fr.openmc.riftengine.api.scanner.items.ItemEntry;
 import fr.openmc.riftengine.api.scanner.items.entry.behaviours.block.BlocksBehaviour;
 import fr.openmc.riftengine.core.managers.converter.writers.PackWriter;
+import fr.openmc.riftengine.core.utils.BlockGeometryUtils;
 
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -73,6 +74,7 @@ public class BlockModelAttachableWriter extends PackWriter {
         Set<String> modelCreated = new HashSet<>();
 
         for (ItemEntry item : items) {
+            if (BlockGeometryUtils.usesItemModel(javaRootPath, item)) continue;
             if (!(item.getBehaviour() instanceof BlocksBehaviour)) continue;
 
             String modelId = item.namespacedId();

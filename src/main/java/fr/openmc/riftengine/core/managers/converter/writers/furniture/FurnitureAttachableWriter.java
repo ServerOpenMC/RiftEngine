@@ -24,51 +24,30 @@ public class FurnitureAttachableWriter extends PackWriter {
     @Override
     public void write(Path bedrockRootPath, Path javaRootPath) throws Exception {
         for (FurnitureEntry furniture : furnitures.values()) {
-            String bedrockIdentifier = resolver.resolveBedrockIdentifier(
-                    furniture.item(),
-                    ItemEntry.DEFAULT_STATE
-            );
+            String id = resolver.resolveBedrockIdentifier(furniture.item(), ItemEntry.DEFAULT_STATE);
+            if (id == null) continue;
 
-            if (bedrockIdentifier == null) continue;
+            String base = furniture.geometryId();
 
-            for (boolean wall : new boolean[]{false, true}) {
-                String id = bedrockIdentifier + (wall ? "_wall" : "_floor");
-
-                writeJsonFile(
-                        bedrockRootPath.resolve("attachables").resolve(id + ".json"),
-                        createAttachable(furniture, id, wall)
-                );
-            }
+            writeAttachable(bedrockRootPath, furniture, id + "_floor", base + "_furniture", false);
 
             if (furniture.behaviour().entity() == FurnitureEntityType.ITEM_FRAME) {
-                // Plafond
-                String id = bedrockIdentifier + "_ceiling";
-                JsonObject attachable = createAttachable(furniture, id, false);
-                attachable.getAsJsonObject("minecraft:attachable")
-                        .getAsJsonObject("description")
-                        .add("geometry", defaultOf(furniture.geometryId() + "_ceiling"));
-
-                writeJsonFile(bedrockRootPath.resolve("attachables").resolve(id + ".json"), attachable);
-
-                // Mur
-                String wallId = bedrockIdentifier + "_wall";
-                JsonObject wall = createAttachable(furniture, wallId, false);
-                wall.getAsJsonObject("minecraft:attachable")
-                        .getAsJsonObject("description")
-                        .add("geometry", defaultOf(furniture.geometryId() + "_wall"));
-
-                writeJsonFile(bedrockRootPath.resolve("attachables").resolve(wallId + ".json"), wall);
+                writeAttachable(bedrockRootPath, furniture, id + "_wall", base + "_wall", false);
+                writeAttachable(bedrockRootPath, furniture, id + "_ceiling", base + "_ceiling", false);
+            } else {
+                writeAttachable(bedrockRootPath, furniture, id + "_wall", base + "_furniture", true);
             }
         }
     }
 
-    private JsonObject createAttachable(FurnitureEntry furniture, String bedrockIdentifier, boolean wall) {
+    private void writeAttachable(Path bedrockRootPath, FurnitureEntry furniture,
+                                 String id, String geometry, boolean rotate) throws Exception {
         JsonObject description = new JsonObject();
-        description.addProperty("identifier",
-                "geyser_custom:" + bedrockIdentifier);
+        description.addProperty("identifier", "geyser_custom:" + id);
 
         JsonObject materials = new JsonObject();
         materials.addProperty("default", "entity_alphatest");
+        materials.addProperty("glass", "entity_alphablend");
         materials.addProperty("enchanted", "entity_alphatest_glint");
         description.add("materials", materials);
 
@@ -76,9 +55,12 @@ public class FurnitureAttachableWriter extends PackWriter {
         textures.addProperty("default", furniture.textureRef());
         textures.addProperty("enchanted", "textures/misc/enchanted_item_glint");
         description.add("textures", textures);
-        description.add("geometry", defaultOf(furniture.geometryId() + "_furniture"));
 
-        if (wall) {
+        JsonObject geometries = new JsonObject();
+        geometries.addProperty("default", geometry);
+        description.add("geometry", geometries);
+
+        if (rotate) {
             JsonObject animations = new JsonObject();
             animations.addProperty("furniture_rotation", "animation.riftengine.furniture_rotation");
             description.add("animations", animations);
@@ -92,7 +74,7 @@ public class FurnitureAttachableWriter extends PackWriter {
         }
 
         JsonArray renderControllers = new JsonArray();
-        renderControllers.add("controller.render.item_default");
+        renderControllers.add("controller.render.riftengine");
         description.add("render_controllers", renderControllers);
 
         JsonObject attachable = new JsonObject();
@@ -102,12 +84,6 @@ public class FurnitureAttachableWriter extends PackWriter {
         root.addProperty("format_version", "1.21.50");
         root.add("minecraft:attachable", attachable);
 
-        return root;
-    }
-
-    private JsonObject defaultOf(String value) {
-        JsonObject json = new JsonObject();
-        json.addProperty("default", value);
-        return json;
+        writeJsonFile(bedrockRootPath.resolve("attachables").resolve(id + ".json"), root);
     }
 }
