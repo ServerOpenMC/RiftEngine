@@ -62,10 +62,12 @@ public final class JavaModelToGeometryConverter {
 
         JsonArray bones = new JsonArray();
 
-        bones.add(bone(ROOT_BONE, null, itemBinding, null));
-        bones.add(bone(ROOT_BONE + "_x", ROOT_BONE, false, null));
-        bones.add(bone(ROOT_BONE + "_y", ROOT_BONE + "_x", false, null));
-        bones.add(bone(ROOT_BONE + "_z", ROOT_BONE + "_y", false, cubes));
+        double pivotY = itemBinding ? 8 : 0;
+
+        bones.add(bone(ROOT_BONE, null, itemBinding, null, pivotY));
+        bones.add(bone(ROOT_BONE + "_x", ROOT_BONE, false, null, pivotY));
+        bones.add(bone(ROOT_BONE + "_y", ROOT_BONE + "_x", false, null, pivotY));
+        bones.add(bone(ROOT_BONE + "_z", ROOT_BONE + "_y", false, cubes, pivotY));
 
         JsonObject description = new JsonObject();
         description.addProperty("identifier", geometryId);
@@ -361,7 +363,7 @@ public final class JavaModelToGeometryConverter {
     }
 
     private static JsonObject bone(String name, String parent,
-                                   boolean binding, JsonArray cubes) {
+                                   boolean binding, JsonArray cubes, double pivotY) {
         JsonObject b = new JsonObject();
         b.addProperty("name", name);
 
@@ -376,7 +378,7 @@ public final class JavaModelToGeometryConverter {
             );
         }
 
-        b.add("pivot", toArray(0, 0, 0));
+        b.add("pivot", toArray(0, pivotY, 0));
 
         if (cubes != null) {
             b.add("cubes", cubes);

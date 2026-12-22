@@ -8,6 +8,7 @@ import fr.openmc.riftengine.core.managers.converter.writers.PackWriter;
 import fr.openmc.riftengine.core.resolvers.items.ItemResourceResolver;
 import fr.openmc.riftengine.core.resolvers.items.ResolvedItemResource;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -86,6 +87,8 @@ public class ItemModelAttachableWriter extends PackWriter {
 
             ItemModel model = item.getModel();
             if (model.modelId().startsWith("minecraft:")) continue;
+
+            if (!Files.exists(bedrockRootPath.resolve(model.toBedrockModelPath()))) continue;
 
             List<String> textures = model.texturesPath(javaRootPath);
 
