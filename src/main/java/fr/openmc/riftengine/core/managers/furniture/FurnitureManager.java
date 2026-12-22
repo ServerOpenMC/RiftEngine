@@ -183,6 +183,9 @@ public final class FurnitureManager implements Listener {
             ItemStack item = original.getEquipment().getHelmet();
             if (item == null || item.isEmpty()) return;
 
+            original.customName(null);
+            original.setCustomNameVisible(false);
+
             helmet = item.clone();
             location.setPitch(0);
         } else {
@@ -202,6 +205,8 @@ public final class FurnitureManager implements Listener {
             stand.setSilent(true);
             stand.setInvulnerable(true);
             stand.setPersistent(false);
+            stand.customName(null);
+            stand.setCustomNameVisible(false);
             stand.getPersistentDataContainer()
                     .set(FURNITURE_KEY, PersistentDataType.STRING, furnitureId);
             stand.getEquipment().setHelmet(helmet);
