@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import fr.openmc.core.utils.YmlUtils;
 import fr.openmc.riftengine.api.scanner.items.ItemEntry;
 import fr.openmc.riftengine.core.RiftLog;
 import fr.openmc.riftengine.core.RiftPlugin;
@@ -16,11 +17,13 @@ import org.bukkit.OfflinePlayer;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 public class SkullMappingWriter extends PackWriter {
+    private final Set<String> fileBase64 = new HashSet<>(Set.of(
+            "OpenMC/heads.yml"
+    ));
+
     private static final String OUTPUT_FILE = "custom_mappings/custom_skulls.json";
 
     private final List<ItemEntry> items;
@@ -58,11 +61,28 @@ public class SkullMappingWriter extends PackWriter {
 
         JsonArray profiles = new JsonArray();
         textures.forEach(profiles::add);
+
+        for (String fileBase64 : fileBase64) {
+            Path headsPath = PathUtils.getPluginsPath(RiftPlugin.getInstance().getDataPath())
+                    .resolve(fileBase64);
+
+            if (!headsPath.toFile().exists()) {
+                RiftLog.SKULL_PATH_NOT_FOUND.send(fileBase64);
+                continue;
+            }
+
+            Map<String, Object> map = YmlUtils.loadYml(headsPath);
+            List<String> heads = YmlUtils.getStringList(map, "heads");
+            heads.forEach(profiles::add);
+            textures.addAll(heads);
+        }
+
         skulls.add("profile", profiles);
 
         JsonArray uuids = new JsonArray();
         for (OfflinePlayer player : Bukkit.getOfflinePlayers()) {
             uuids.add(player.getUniqueId().toString());
+            textures.add(player.getUniqueId().toString());
         }
         skulls.add("uuid", uuids);
 

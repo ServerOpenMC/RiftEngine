@@ -33,6 +33,7 @@ public enum RiftLog {
     PATH_CANT_REDUCED_TO_TEXTURES("resource {} ne peut pas etre réduite à un chemin de texture", LogType.WARN),
     SKULL_ERROR("Une erreur est survenue lors de la conversion du skull {}", LogType.WARN),
     SKULL_GENERATED("{} Custom Skull enregistré", LogType.SUCCESS),
+    SKULL_PATH_NOT_FOUND("Le chemin des tetes en base 64 {} n'existe pas", LogType.WARN),
     ;
 
     public static void logBanner(String pluginVersion, String server, String javaVersion) {
