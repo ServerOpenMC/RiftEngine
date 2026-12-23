@@ -5,9 +5,9 @@ import fr.openmc.core.utils.JsonUtils;
 import fr.openmc.riftengine.api.scanner.items.ItemEntry;
 import fr.openmc.riftengine.api.scanner.items.entry.ItemModel;
 import fr.openmc.riftengine.api.utils.IdentifierUtils;
-import fr.openmc.riftengine.core.converter.writers.items.specials.model.converter.JavaModelToGeometryConverter;
-import fr.openmc.riftengine.core.converter.writers.items.specials.model.converter.ModelTextureAtlas;
 import fr.openmc.riftengine.core.registry.resolver.AbstractResolver;
+import fr.openmc.riftengine.core.utils.model.JavaModelToGeometryConverter;
+import fr.openmc.riftengine.core.utils.model.ModelTextureAtlas;
 
 import java.io.IOException;
 import java.nio.file.Path;

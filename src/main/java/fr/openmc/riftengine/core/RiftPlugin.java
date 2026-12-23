@@ -3,8 +3,9 @@ package fr.openmc.riftengine.core;
 import fr.openmc.core.CommandsManager;
 import fr.openmc.core.bootstrap.integration.OMCLogger;
 import fr.openmc.riftengine.core.commands.GlyphCommand;
-import fr.openmc.riftengine.core.converter.ConverterManager;
 import fr.openmc.riftengine.core.listeners.LoadAfterItemsAdderListener;
+import fr.openmc.riftengine.core.managers.converter.ConverterManager;
+import fr.openmc.riftengine.core.managers.furniture.FurnitureManager;
 import fr.openmc.riftengine.core.registry.glyphs.GlyphsRegistry;
 import lombok.Getter;
 import lombok.Setter;
@@ -26,7 +27,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-// todo: utiliser le systeme qui demande un restart à chaque démarrage de RiftEngine? faire un ConverterManager qui rebuild en route pour régenerer le pack items adder
+// todo: utiliser le systeme qui demande un restart à chaque démarrage de RiftEngine?
+// todo: utiliser les features d'open mc pour les managers? qd RiftEngine dans le repo Plugin d'openmc
 // todo: clean les writer et tt qui néccesite du Yml a adapter au max avec nos YmlUtils dans le plugin OpenMC
 public class RiftPlugin extends JavaPlugin implements EventRegistrar {
     @Getter
@@ -46,6 +48,7 @@ public class RiftPlugin extends JavaPlugin implements EventRegistrar {
 
     private ConverterManager converterManager;
     public static final int[] RP_VERSION = new int[] {1,0};
+    private FurnitureManager furnitureManager;
 
     @Override
     public void onEnable() {
@@ -62,7 +65,13 @@ public class RiftPlugin extends JavaPlugin implements EventRegistrar {
         RiftRegistry.initAll();
 
         // * Managers
-        converterManager = new ConverterManager(this);
+        try {
+            converterManager = new ConverterManager(this);
+            furnitureManager = new FurnitureManager(converterManager);
+
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
         updateBedrockResourcePack();
 
         // * Listeners
@@ -82,6 +91,8 @@ public class RiftPlugin extends JavaPlugin implements EventRegistrar {
 
     @Override
     public void onDisable() {
+        this.furnitureManager.stop();
+
         RiftRegistry.stopAll();
 
         RiftLog.RIFT_DISABLE.send();

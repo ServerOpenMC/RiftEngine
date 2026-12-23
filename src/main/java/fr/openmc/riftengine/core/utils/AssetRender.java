@@ -20,7 +20,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -46,6 +45,7 @@ public class AssetRender {
         AtlasOptions options = AtlasOptions.builder()
                 .filter(id -> {
                     if (id.startsWith("minecraft:")) return false;
+                    System.out.println("id " + id);
                     tileIndex.putIfAbsent(id, next[0]);
                     next[0]++;
                     return true;
@@ -71,10 +71,22 @@ public class AssetRender {
         if (modelId != null && tileIndex.containsKey(modelId)) return modelId;
 
         String[] parts = entry.namespacedId().split(":", 2);
-        return tileIndex.keySet().stream()
-                .filter(id -> id.contains(parts[0]) && id.contains(parts[1]))
-                .min(Comparator.comparingInt(String::length))
-                .orElse(null);
+        String key = parts[1];
+        String[] testModelName = {parts[0] + ":", "_iainternal:item_context/" + parts[0] + "/"};
+
+        for (String prefix : testModelName) {
+            for (String id : tileIndex.keySet()) {
+                if (id.startsWith(prefix)
+                        && id.substring(prefix.length()).replace('/', '_').equals(key)) return id;
+            }
+        }
+
+        for (String prefix : testModelName) {
+            for (String id : tileIndex.keySet()) {
+                if (id.startsWith(prefix) && id.endsWith("/" + key)) return id;
+            }
+        }
+        return null;
     }
 
     public BufferedImage getIcon(String modelId) {
