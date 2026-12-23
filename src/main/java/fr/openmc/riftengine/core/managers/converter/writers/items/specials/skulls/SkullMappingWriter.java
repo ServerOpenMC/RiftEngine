@@ -10,7 +10,9 @@ import fr.openmc.riftengine.core.RiftPlugin;
 import fr.openmc.riftengine.core.managers.converter.writers.PackWriter;
 import fr.openmc.riftengine.core.utils.PathUtils;
 import fr.openmc.riftengine.core.utils.VersionFile;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.OfflinePlayer;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -53,11 +55,17 @@ public class SkullMappingWriter extends PackWriter {
         root.addProperty("format_version", VersionFile.SKULL_MAPPING.getVersion());
 
         JsonObject skulls = new JsonObject();
+
         JsonArray profiles = new JsonArray();
-
         textures.forEach(profiles::add);
-
         skulls.add("profile", profiles);
+
+        JsonArray uuids = new JsonArray();
+        for (OfflinePlayer player : Bukkit.getOfflinePlayers()) {
+            uuids.add(player.getUniqueId().toString());
+        }
+        skulls.add("uuid", uuids);
+
         root.add("skulls", skulls);
 
         Path outputFile = PathUtils.getGeyserPath(RiftPlugin.getInstance().getDataPath()).resolve(OUTPUT_FILE);
