@@ -40,6 +40,8 @@ public class ItemsMappingWriter extends PackWriter {
         Map<String, JsonArray> byMaterial = new HashMap<>();
 
         for (ItemEntry item : items) {
+            if (item.getMaterial().equals(Material.PLAYER_HEAD)) continue;
+
             List<ResolvedItemResource> resources = resolver.resolve(javaRootPath, item);
 
             String material = item.getMaterial().getKey().asString();

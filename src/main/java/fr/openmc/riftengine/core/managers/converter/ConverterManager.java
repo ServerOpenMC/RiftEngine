@@ -37,6 +37,7 @@ import fr.openmc.riftengine.core.managers.converter.writers.items.specials.model
 import fr.openmc.riftengine.core.managers.converter.writers.items.specials.model.ItemModelAttachableWriter;
 import fr.openmc.riftengine.core.managers.converter.writers.items.specials.model.ItemModelGeometryWriter;
 import fr.openmc.riftengine.core.managers.converter.writers.items.specials.model.ItemModelTextureWriter;
+import fr.openmc.riftengine.core.managers.converter.writers.items.specials.skulls.SkullMappingWriter;
 import fr.openmc.riftengine.core.managers.converter.writers.manifest.IconWriter;
 import fr.openmc.riftengine.core.managers.converter.writers.manifest.ManifestWriter;
 import fr.openmc.riftengine.core.managers.converter.writers.manifest.PackIdentity;
@@ -139,6 +140,7 @@ public class ConverterManager {
             register("Textures des items", new ItemsTextureJsonWriter(items, itemResolver));
             register("Fichiers de textures des items", new ItemsTextureWriter(items, itemResolver));
             register("Mappings des items", new ItemsMappingWriter(items, itemResolver, furnitures));
+            register("Mappings des têtes", new SkullMappingWriter(items));
 
             register("Textures des armures", new CustomArmorTextureWriter(items));
             register("Génération des attachables pour les armures", new CustomArmorAttachableWriter(items, itemResolver));

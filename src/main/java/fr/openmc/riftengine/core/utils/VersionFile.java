@@ -10,7 +10,9 @@ public enum VersionFile {
     SOUND_DEFINITION("1.20.20"),
 
     BLOCK_MAPPING("1"),
-    ITEM_MAPPING("2")
+    ITEM_MAPPING("2"),
+    SKULL_MAPPING("1")
+
     ;
 
     @Getter
