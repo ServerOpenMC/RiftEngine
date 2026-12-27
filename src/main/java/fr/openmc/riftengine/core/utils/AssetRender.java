@@ -7,7 +7,8 @@ import dev.simplified.image.ImageFormat;
 import dev.simplified.image.pixel.Background;
 import fr.openmc.riftengine.api.scanner.items.ItemEntry;
 import lib.minecraft.renderer.AtlasRenderer;
-import lib.minecraft.renderer.call.request.AtlasOptions;
+import lib.minecraft.renderer.PlayerRenderer;
+import lib.minecraft.renderer.call.request.*;
 import lib.minecraft.renderer.content.client.ClientAcquisition;
 import lib.minecraft.renderer.content.client.ClientAssets;
 import lib.minecraft.renderer.content.client.ClientOptions;
@@ -20,7 +21,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -46,6 +46,7 @@ public class AssetRender {
         AtlasOptions options = AtlasOptions.builder()
                 .filter(id -> {
                     if (id.startsWith("minecraft:")) return false;
+                    System.out.println("id " + id);
                     tileIndex.putIfAbsent(id, next[0]);
                     next[0]++;
                     return true;
@@ -71,10 +72,54 @@ public class AssetRender {
         if (modelId != null && tileIndex.containsKey(modelId)) return modelId;
 
         String[] parts = entry.namespacedId().split(":", 2);
-        return tileIndex.keySet().stream()
-                .filter(id -> id.contains(parts[0]) && id.contains(parts[1]))
-                .min(Comparator.comparingInt(String::length))
-                .orElse(null);
+        String key = parts[1];
+        String[] testModelName = {parts[0] + ":", "_iainternal:item_context/" + parts[0] + "/"};
+
+        for (String prefix : testModelName) {
+            for (String id : tileIndex.keySet()) {
+                if (id.startsWith(prefix)
+                        && id.substring(prefix.length()).replace('/', '_').equals(key)) return id;
+            }
+        }
+
+        for (String prefix : testModelName) {
+            for (String id : tileIndex.keySet()) {
+                if (id.startsWith(prefix) && id.endsWith("/" + key)) return id;
+            }
+        }
+        return null;
+    }
+
+    public ImageData getSteveSkullFace() {
+        PlayerOptions options = PlayerOptions.builder()
+                .type(PlayerOptions.Type.SKULL)
+                .dimension(PlayerOptions.Dimension.TWO_D)
+                .skin(SkinOptions.builder()
+                        .skin(TextureOptions.builder().id("minecraft:entity/player/wide/steve").build())
+                        .build())
+                .output(OutputOptions.builder()
+                        .canvasSize(8)
+                        .supersample(1)
+                        .build())
+                .build();
+
+        return new PlayerRenderer(context).render(options).image();
+    }
+
+    public ImageData getSkullFace(String skinUrl) {
+        PlayerOptions options = PlayerOptions.builder()
+                .type(PlayerOptions.Type.SKULL)
+                .dimension(PlayerOptions.Dimension.TWO_D)
+                .skin(SkinOptions.builder()
+                        .skin(TextureOptions.builder().url(skinUrl).build())
+                        .build())
+                .output(OutputOptions.builder()
+                        .canvasSize(8)
+                        .supersample(1)
+                        .build())
+                .build();
+
+        return new PlayerRenderer(context).render(options).image();
     }
 
     public BufferedImage getIcon(String modelId) {

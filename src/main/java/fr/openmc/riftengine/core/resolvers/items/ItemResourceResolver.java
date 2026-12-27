@@ -47,7 +47,6 @@ public class ItemResourceResolver extends AbstractResolver<ItemEntry, List<Resol
                     resourcePath = bedrockTexturePaths.values().stream()
                             .findFirst().get();
                 } else {
-                    RiftLog.RESOURCE_NOT_FOUND.send(item.getKey());
                     return List.of();
                 }
 
@@ -59,7 +58,6 @@ public class ItemResourceResolver extends AbstractResolver<ItemEntry, List<Resol
             }
 
             if (bedrockTextureValue == null) {
-                RiftLog.RESOURCE_NOT_FOUND.send(item.getKey());
                 return List.of();
             }
 

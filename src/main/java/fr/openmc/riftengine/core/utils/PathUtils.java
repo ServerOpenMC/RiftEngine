@@ -24,4 +24,10 @@ public class PathUtils {
 
         return geyserDir.toPath();
     }
+
+    public static Path getPluginsPath(Path dataPath) {
+        File pluginsDir = dataPath.toFile().getParentFile(); // * root/plugins
+
+        return pluginsDir.toPath();
+    }
 }
