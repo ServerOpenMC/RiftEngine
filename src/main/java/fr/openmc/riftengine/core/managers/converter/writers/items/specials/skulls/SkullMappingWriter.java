@@ -9,17 +9,21 @@ import fr.openmc.riftengine.api.scanner.items.ItemEntry;
 import fr.openmc.riftengine.core.RiftLog;
 import fr.openmc.riftengine.core.RiftPlugin;
 import fr.openmc.riftengine.core.managers.converter.writers.PackWriter;
+import fr.openmc.riftengine.core.managers.skull.SkullGlyphManager;
+import fr.openmc.riftengine.core.utils.BedrockPlayerSkinUtils;
 import fr.openmc.riftengine.core.utils.PathUtils;
 import fr.openmc.riftengine.core.utils.VersionFile;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
+import org.geysermc.floodgate.api.FloodgateApi;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 
 public class SkullMappingWriter extends PackWriter {
+    // todo: v2 mettre ds config
     private final Set<String> fileBase64 = new HashSet<>(Set.of(
             "OpenMC/heads.yml"
     ));
@@ -36,6 +40,7 @@ public class SkullMappingWriter extends PackWriter {
     public void write(Path bedrockRootPath, Path javaRootPath) throws Exception {
         Set<String> textures = new LinkedHashSet<>();
 
+        // Textures des têtes items
         for (ItemEntry item : items) {
             if (item.getMaterial() != Material.PLAYER_HEAD) continue;
 
@@ -62,6 +67,7 @@ public class SkullMappingWriter extends PackWriter {
         JsonArray profiles = new JsonArray();
         textures.forEach(profiles::add);
 
+        // Textures des skins en base64
         for (String fileBase64 : fileBase64) {
             Path headsPath = PathUtils.getPluginsPath(RiftPlugin.getInstance().getDataPath())
                     .resolve(fileBase64);
@@ -79,12 +85,28 @@ public class SkullMappingWriter extends PackWriter {
 
         skulls.add("profile", profiles);
 
+        // Textures des skins java
         JsonArray uuids = new JsonArray();
         for (OfflinePlayer player : Bukkit.getOfflinePlayers()) {
+            if (FloodgateApi.getInstance().isFloodgatePlayer(player.getUniqueId()))
+                continue;
+
             uuids.add(player.getUniqueId().toString());
             textures.add(player.getUniqueId().toString());
         }
         skulls.add("uuid", uuids);
+
+        // Textures des skins bedrock
+        SkullGlyphManager skullGlyphManager = RiftPlugin.getInstance().getSkullGlyphManager();
+        JsonArray skinHashes = new JsonArray();
+
+        for (String skinUrl : skullGlyphManager.getSkinUrls()) {
+            String textureId = BedrockPlayerSkinUtils.extractTextureId(skinUrl);
+
+            if (textureId != null && !textureId.isBlank())
+                skinHashes.add(textureId);
+        }
+        skulls.add("skin_hash", skinHashes);
 
         root.add("skulls", skulls);
 

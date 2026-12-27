@@ -22,7 +22,7 @@ public class FontChar {
             int i = 0;
             while (i < rowStr.length()) {
                 int codePoint = rowStr.codePointAt(i); // ex U+0061 retournera 97, car 61 hex -> 97 en dec
-                i++;
+                i += Character.charCount(codePoint);
 
                 if (codePoint != 0) {
                     String character = String.valueOf(Character.toChars(codePoint));

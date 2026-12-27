@@ -1,6 +1,5 @@
 package fr.openmc.riftengine.core.managers.converter.writers.glyph.font;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -10,7 +9,8 @@ import fr.openmc.riftengine.core.managers.converter.writers.PackWriter;
 import fr.openmc.riftengine.core.registry.glyphs.types.FontGlyph;
 import fr.openmc.riftengine.core.utils.ScanUtils;
 
-import java.io.File;
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
@@ -25,62 +25,48 @@ import java.util.List;
 public class FontWriter extends PackWriter {
     @Override
     public void write(Path bedrockRootPath, Path javaRootPath) throws IOException {
-        List<Path> fonts = ScanUtils.scanAllPath(javaRootPath, "font");
+        List<Path> fonts = ScanUtils.scanAllPath(javaRootPath, "font").stream().sorted().toList();
 
         for (Path fontFile : fonts) {
             if (isMinecraftFont(fontFile)) continue;
             if (!fontFile.getFileName().toString().endsWith(".json")) continue;
 
-            JsonObject fontJson;
             try (Reader reader = Files.newBufferedReader(fontFile)) {
-                fontJson = JsonParser.parseReader(reader).getAsJsonObject();
-            }
+                JsonObject fontJson = JsonParser.parseReader(reader).getAsJsonObject();
 
-            String fontNamespace = null;
-            String fontId = null;
-            File fontPng = null;
-            JsonArray fontsChar = null;
-            try {
-                for (JsonElement c : fontJson.getAsJsonArray("providers")) {
-                    JsonObject provider = c.getAsJsonObject();
-
-                    // todo : support les autres providers (space, TTF, ...)
+                // todo : support les autres providers (space, TTF, ...)
+                for (JsonElement element : fontJson.getAsJsonArray("providers")) {
+                    JsonObject provider = element.getAsJsonObject();
                     if (provider.get("type").getAsString().equals("bitmap")) {
-                        String file = IdentifierUtils.normalizeId(provider.get("file").getAsString());
-
-                        fontNamespace = file.split(":")[0];
-
-                        if (file.split(":").length == 2) {
-                            fontId = file.split(":")[1]
-                                    .replace("font/", "")
-                                    .replace(".png", "");
-                        } else {
-                            fontId = file
-                                    .replace("font/", "")
-                                    .replace(".png", "");
-                        }
-                        fontPng = IdentifierUtils.resolveTextureId(javaRootPath, file).toFile();
-                        fontsChar = provider.getAsJsonArray("chars");
+                        readBitmap(provider, javaRootPath);
                     }
                 }
             } catch (Exception e) {
                 throw new IOException("Erreur lors de la lecture du fichier font " + fontFile, e);
             }
+        }
+    }
 
-            if (fontPng == null || fontsChar == null || fontNamespace == null || fontId == null) return;
+    private void readBitmap(JsonObject provider, Path javaRootPath) throws IOException {
+        String file = IdentifierUtils.normalizeId(provider.get("file").getAsString());
+        String[] parts = file.split(":");
+        String fontId = parts[parts.length - 1].replace("font/", "").replace(".png", "");
 
-            List<FontChar.InternalFontChar> positions = FontChar.extractCharPositions(fontsChar);
+        Path png = IdentifierUtils.resolveTextureId(javaRootPath, file);
+        BufferedImage sheet = ImageIO.read(png.toFile());
+        if (sheet == null)
+            throw new IOException("Image nulle " + png);
 
-            String page = RiftRegistry.GLYPHS.nextGlyphPage();
+        var chars = provider.getAsJsonArray("chars");
+        String firstRow = chars.get(0).getAsString();
+        int width = sheet.getWidth() / firstRow.codePointCount(0, firstRow.length());
+        int height = sheet.getHeight() / chars.size();
 
-            for (FontChar.InternalFontChar pos : positions) {
-                String namespace = fontNamespace + ":" + fontId + ":" + pos.character();
-                RiftRegistry.GLYPHS.register(new FontGlyph(namespace, page, pos.row(), pos.col()));
-            }
-
-            String fileName = "glyph_" + page + ".png";
-            Path glyphPath = bedrockRootPath.resolve("font").resolve(fileName);
-            this.copyFile(fontPng.toPath(), glyphPath);
+        for (FontChar.InternalFontChar pos : FontChar.extractCharPositions(chars)) {
+            BufferedImage cell = sheet.getSubimage(
+                    pos.col() * width, pos.row() * height, width, height);
+            String id = parts[0] + ":" + fontId + ":" + pos.character();
+            RiftRegistry.GLYPHS.allocate(id, cell, FontGlyph::new);
         }
     }
 

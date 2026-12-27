@@ -6,6 +6,7 @@ import fr.openmc.riftengine.core.commands.GlyphCommand;
 import fr.openmc.riftengine.core.listeners.LoadAfterItemsAdderListener;
 import fr.openmc.riftengine.core.managers.converter.ConverterManager;
 import fr.openmc.riftengine.core.managers.furniture.FurnitureManager;
+import fr.openmc.riftengine.core.managers.skull.SkullGlyphManager;
 import fr.openmc.riftengine.core.registry.glyphs.GlyphsRegistry;
 import lombok.Getter;
 import lombok.Setter;
@@ -49,6 +50,8 @@ public class RiftPlugin extends JavaPlugin implements EventRegistrar {
     private ConverterManager converterManager;
     public static final int[] RP_VERSION = new int[] {1,0};
     private FurnitureManager furnitureManager;
+    @Getter
+    private SkullGlyphManager skullGlyphManager;
 
     @Override
     public void onEnable() {
@@ -66,12 +69,14 @@ public class RiftPlugin extends JavaPlugin implements EventRegistrar {
 
         // * Managers
         try {
+            skullGlyphManager = new SkullGlyphManager();
             converterManager = new ConverterManager(this);
             furnitureManager = new FurnitureManager(converterManager);
 
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+
         updateBedrockResourcePack();
 
         // * Listeners

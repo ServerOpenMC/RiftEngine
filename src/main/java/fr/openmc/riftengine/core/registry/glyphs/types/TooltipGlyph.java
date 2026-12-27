@@ -1,7 +1,6 @@
 package fr.openmc.riftengine.core.registry.glyphs.types;
 
 import fr.openmc.riftengine.core.registry.glyphs.Glyph;
-import fr.openmc.riftengine.core.registry.glyphs.GlyphsRegistry;
 import fr.openmc.riftengine.core.resolvers.tooltip.ResolvedTooltipResource;
 import lombok.Getter;
 
@@ -9,8 +8,8 @@ import lombok.Getter;
 public class TooltipGlyph extends Glyph {
     private final ResolvedTooltipResource tooltipResource;
 
-    public TooltipGlyph(String namespacedId, int row, int col, ResolvedTooltipResource tooltipResource) {
-        super(namespacedId, GlyphsRegistry.OTHER_PAGE, row, col);
+    public TooltipGlyph(String namespacedId, String page, int row, int col, ResolvedTooltipResource tooltipResource) {
+        super(namespacedId, page, row, col);
         this.tooltipResource = tooltipResource;
     }
 }

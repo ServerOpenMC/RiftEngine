@@ -28,6 +28,7 @@ import fr.openmc.riftengine.core.managers.converter.writers.glyph.chestgui.Chest
 import fr.openmc.riftengine.core.managers.converter.writers.glyph.font.FontWriter;
 import fr.openmc.riftengine.core.managers.converter.writers.glyph.icons.IconsWriter;
 import fr.openmc.riftengine.core.managers.converter.writers.glyph.icons.SymbolWriter;
+import fr.openmc.riftengine.core.managers.converter.writers.glyph.skull.SkullGlyphWriter;
 import fr.openmc.riftengine.core.managers.converter.writers.items.ItemsMappingWriter;
 import fr.openmc.riftengine.core.managers.converter.writers.items.ItemsTextureJsonWriter;
 import fr.openmc.riftengine.core.managers.converter.writers.items.ItemsTextureWriter;
@@ -120,6 +121,14 @@ public class ConverterManager {
             GuiMcMetaResolver guiResolver = RiftRegistry.RESOLVERS.GUI_MCMETA_RESOLVER;
             AnimationMcMetaResolver animResolver = RiftRegistry.RESOLVERS.ANIMATION_MCMETA_RESOLVER;
 
+            register("Textures des tooltips", new TooltipTextureWriter(items, guiResolver, tooltipResolver));
+            register("Assignations des glyphs pour les tooltips",
+                    new TooltipGlyphAssignatorWriter(items, tooltipResolver));
+            register("Application des glyphs sur les items",
+                    new TooltipGlyphApplicatorWriter(items, itemsAdderContents));
+            register("Génération du JSON UI pour les tooltips",
+                    new UiCommonTooltipWriter(items, tooltipResolver, guiResolver, animResolver));
+
             register("Icônes", new IconWriter());
             register("Manifest", new ManifestWriter(identity));
             register("Traductions", new TranslationInjector());
@@ -140,7 +149,9 @@ public class ConverterManager {
             register("Textures des items", new ItemsTextureJsonWriter(items, itemResolver));
             register("Fichiers de textures des items", new ItemsTextureWriter(items, itemResolver));
             register("Mappings des items", new ItemsMappingWriter(items, itemResolver, furnitures));
+
             register("Mappings des têtes", new SkullMappingWriter(items));
+            register("Génération des glyphs de têtes", new SkullGlyphWriter(assetRender));
 
             register("Textures des armures", new CustomArmorTextureWriter(items));
             register("Génération des attachables pour les armures", new CustomArmorAttachableWriter(items, itemResolver));
@@ -151,14 +162,6 @@ public class ConverterManager {
             register("Génération des fichiers de géometrie", new ItemModelGeometryWriter(items));
             register("Générations des attachables pour les items 3D", new ItemModelAttachableWriter(items, itemResolver));
             register("Générations des animations pour les items 3D", new ItemModelAnimationWriter(items));
-
-            register("Textures des tooltips", new TooltipTextureWriter(items, guiResolver, tooltipResolver));
-            register("Assignations des glyphs pour les tooltips",
-                    new TooltipGlyphAssignatorWriter(items, tooltipResolver));
-            register("Application des glyphs sur les items",
-                    new TooltipGlyphApplicatorWriter(items, itemsAdderContents));
-            register("Génération du JSON UI pour les tooltips",
-                    new UiCommonTooltipWriter(items, tooltipResolver, guiResolver, animResolver));
 
             register("Textures des blocs", new TerrainTextureWriter(items, itemResolver));
             register("Fichiers de textures des blocs",
@@ -192,6 +195,8 @@ public class ConverterManager {
 
             writer.write(this.bedrockRpDir, this.javaRpDir);
         }
+
+        RiftRegistry.GLYPHS.writePages(this.bedrockRpDir);
 
         Path outputPack = outputDir.resolve("bedrock_pack.mcpack");
         Files.deleteIfExists(outputPack);

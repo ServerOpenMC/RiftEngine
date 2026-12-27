@@ -16,7 +16,6 @@ import java.nio.file.Path;
 import java.util.*;
 
 /**
- /**
  * Suite logique de TooltipGlyphAssignatorWriter.
  * On applique le glyph sur l'item qui doit avoir un tooltip.
  */
@@ -80,11 +79,12 @@ public class TooltipGlyphApplicatorWriter extends PackWriter {
                 String name = YmlUtils.getString(itemMap, key, null);
                 if (name == null) continue;
 
-                String glyphStr = tooltipGlyph.getBedrockCharString();
+                String updated = name.replaceAll(
+                        "\\\\+[uU](?i:E2|F8)[0-9A-Fa-f]{2}|[\\uE200-\\uE2FF\\uF800-\\uF8FF]", "")
+                        + tooltipGlyph.getBedrockChar();
+                if (updated.equals(name)) continue;
 
-                if (name.contains(glyphStr) || name.contains(String.valueOf(tooltipGlyph.getBedrockChar()))) continue;
-
-                itemMap.put(key, name + glyphStr);
+                itemMap.put(key, updated);
                 modified = true;
             }
 
@@ -93,21 +93,6 @@ public class TooltipGlyphApplicatorWriter extends PackWriter {
             try (Writer writer = Files.newBufferedWriter(ymlPath)) {
                 yaml.dump(root, writer);
             }
-
-            String content = Files.readString(ymlPath);
-
-            for (ItemEntry itemEntry : fileEntry.getValue()) {
-                Optional<Glyph> glyph = RiftRegistry.GLYPHS.get(
-                        itemEntry.getTooltipResourceId()
-                );
-
-                if (glyph.isEmpty()
-                        || !(glyph.get() instanceof TooltipGlyph)) continue;
-
-                content = content.replaceAll("\\\\\\\\(uF[0-9A-Fa-f]{3})", "\\\\$1");
-            }
-
-            Files.writeString(ymlPath, content);
         }
     }
 }

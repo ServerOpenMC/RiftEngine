@@ -7,7 +7,8 @@ import dev.simplified.image.ImageFormat;
 import dev.simplified.image.pixel.Background;
 import fr.openmc.riftengine.api.scanner.items.ItemEntry;
 import lib.minecraft.renderer.AtlasRenderer;
-import lib.minecraft.renderer.call.request.AtlasOptions;
+import lib.minecraft.renderer.PlayerRenderer;
+import lib.minecraft.renderer.call.request.*;
 import lib.minecraft.renderer.content.client.ClientAcquisition;
 import lib.minecraft.renderer.content.client.ClientAssets;
 import lib.minecraft.renderer.content.client.ClientOptions;
@@ -87,6 +88,38 @@ public class AssetRender {
             }
         }
         return null;
+    }
+
+    public ImageData getSteveSkullFace() {
+        PlayerOptions options = PlayerOptions.builder()
+                .type(PlayerOptions.Type.SKULL)
+                .dimension(PlayerOptions.Dimension.TWO_D)
+                .skin(SkinOptions.builder()
+                        .skin(TextureOptions.builder().id("minecraft:entity/player/wide/steve").build())
+                        .build())
+                .output(OutputOptions.builder()
+                        .canvasSize(8)
+                        .supersample(1)
+                        .build())
+                .build();
+
+        return new PlayerRenderer(context).render(options).image();
+    }
+
+    public ImageData getSkullFace(String skinUrl) {
+        PlayerOptions options = PlayerOptions.builder()
+                .type(PlayerOptions.Type.SKULL)
+                .dimension(PlayerOptions.Dimension.TWO_D)
+                .skin(SkinOptions.builder()
+                        .skin(TextureOptions.builder().url(skinUrl).build())
+                        .build())
+                .output(OutputOptions.builder()
+                        .canvasSize(8)
+                        .supersample(1)
+                        .build())
+                .build();
+
+        return new PlayerRenderer(context).render(options).image();
     }
 
     public BufferedImage getIcon(String modelId) {
